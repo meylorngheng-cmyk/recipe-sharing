@@ -1,21 +1,97 @@
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { getRecipeById } from '../services/recipeService'
 import type { Recipe } from '../models/Recipe'
+import { useReviewStore } from '../stores/reviewStore'
+import { useAuthStore } from '../stores/authStore'
+import { resolveRecipeImage } from '../data/images'
 import '../assets/styles/recipe-detail.css'
 
 const route = useRoute()
+const reviewStore = useReviewStore()
+const authStore = useAuthStore()
 
 const recipe = ref<Recipe | undefined>()
 const loading = ref(true)
 
-onMounted(async () => {
-  const id = Number(route.params.id)
-  recipe.value = await getRecipeById(id)
-  loading.value = false
+const selectedRating = ref(0)
+const comment = ref('')
+const reviewMessage = ref('')
+const reviewSuccess = ref(false)
+
+const recipeReviews = computed(() => {
+  if (!recipe.value) return []
+  return reviewStore.getReviewsByRecipe(recipe.value.id)
 })
+
+const averageRating = computed(() => {
+  if (!recipe.value) return 0
+  return reviewStore.getAverageRating(recipe.value.id)
+})
+
+const hasReviewed = computed(() => {
+  if (!recipe.value) return false
+  return reviewStore.hasUserReviewed(recipe.value.id)
+})
+
+onMounted(async () => {
+  try {
+    const id = Number(route.params.id)
+    recipe.value = await getRecipeById(id)
+  } catch {
+    recipe.value = undefined
+  } finally {
+    loading.value = false
+  }
+})
+
+function submitReview() {
+  if (!recipe.value) return
+
+  if (!authStore.isAuthenticated) {
+    reviewSuccess.value = false
+    reviewMessage.value = 'Please log in to submit a review.'
+    return
+  }
+
+  if (selectedRating.value === 0) {
+    reviewSuccess.value = false
+    reviewMessage.value = 'Please select a star rating.'
+    return
+  }
+
+  if (!comment.value.trim()) {
+    reviewSuccess.value = false
+    reviewMessage.value = 'Please write a comment.'
+    return
+  }
+
+  const success = reviewStore.addReview(
+    recipe.value.id,
+    selectedRating.value,
+    comment.value,
+  )
+
+  if (success) {
+    reviewSuccess.value = true
+    reviewMessage.value = 'Your review has been submitted!'
+    selectedRating.value = 0
+    comment.value = ''
+  } else {
+    reviewSuccess.value = false
+    reviewMessage.value = 'You have already reviewed this recipe.'
+  }
+}
+
+function deleteMyReview(reviewId: number) {
+  reviewStore.deleteReview(reviewId)
+}
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString()
+}
 </script>
 
 <template>
@@ -48,10 +124,7 @@ onMounted(async () => {
       <section class="recipe-hero">
 
         <div class="recipe-hero-image">
-          <img
-            :src="recipe.image"
-            :alt="recipe.title"
-          />
+          <img :src="resolveRecipeImage(recipe.image)" :alt="recipe.title" />
           <span class="hero-category">
             {{ recipe.category }}
           </span>
@@ -152,6 +225,148 @@ onMounted(async () => {
 
               <p>{{ instruction }}</p>
             </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Reviews and Ratings -->
+      <section class="reviews-section">
+
+        <div class="section-heading">
+          <span class="section-icon">⭐</span>
+          <div>
+            <h2>Reviews & Ratings</h2>
+            <p>See what people think about this recipe.</p>
+          </div>
+        </div>
+
+        <!-- Average Rating -->
+        <div class="average-rating-card">
+          <strong class="average-number">
+            {{ averageRating.toFixed(1) }}
+          </strong>
+
+          <div class="average-rating-details">
+            <div class="average-stars">
+              <span
+                v-for="star in 5"
+                :key="star"
+                :class="{ active: star <= Math.round(averageRating) }"
+              >★</span>
+            </div>
+            <p>
+              Based on {{ recipeReviews.length }}
+              {{ recipeReviews.length === 1 ? 'review' : 'reviews' }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Review Form -->
+        <div class="review-form-card">
+
+          <h3>Write a Review</h3>
+
+          <div v-if="!authStore.isAuthenticated" class="review-login-message">
+            Please <RouterLink to="/login">log in</RouterLink>
+            to share your review.
+          </div>
+
+          <div v-else-if="hasReviewed" class="review-login-message">
+            You have already reviewed this recipe. Thank you!
+          </div>
+
+          <form v-else @submit.prevent="submitReview">
+
+            <label>Choose your rating</label>
+
+            <div class="rating-input">
+              <button
+                v-for="star in 5"
+                :key="star"
+                type="button"
+                :class="{ selected: star <= selectedRating }"
+                :aria-label="`Rate ${star} stars`"
+                @click="selectedRating = star"
+              >
+                ★
+              </button>
+            </div>
+
+            <label for="review-comment">Your comment</label>
+
+            <textarea
+              id="review-comment"
+              v-model="comment"
+              placeholder="Share your experience with this recipe..."
+              rows="4"
+            ></textarea>
+
+            <button type="submit" class="submit-review-button">
+              Submit Review
+            </button>
+          </form>
+
+          <p
+            v-if="reviewMessage"
+            class="review-message"
+            :class="{ success: reviewSuccess }"
+          >
+            {{ reviewMessage }}
+          </p>
+
+        </div>
+
+        <!-- Review List -->
+        <div class="review-list">
+
+          <h3>What People Say</h3>
+
+          <div
+            v-if="recipeReviews.length === 0"
+            class="no-reviews-message"
+          >
+            No reviews yet. Be the first to share your experience!
+          </div>
+
+          <div
+            v-for="review in recipeReviews"
+            :key="review.id"
+            class="review-card"
+          >
+
+            <div class="review-header">
+              <div class="review-user-avatar">
+                {{ review.userName.charAt(0).toUpperCase() }}
+              </div>
+
+              <div class="review-user-info">
+                <strong>{{ review.userName }}</strong>
+                <small>{{ formatDate(review.createdAt) }}</small>
+              </div>
+
+              <button
+                v-if="authStore.currentUser?.email === review.userEmail"
+                type="button"
+                class="delete-review-button"
+                @click="deleteMyReview(review.id)"
+              >
+                Delete
+              </button>
+            </div>
+
+            <div class="review-stars">
+              <span
+                v-for="star in 5"
+                :key="star"
+                :class="{ active: star <= review.rating }"
+              >★</span>
+            </div>
+
+            <p class="review-comment">
+              {{ review.comment }}
+            </p>
+
           </div>
         </div>
 

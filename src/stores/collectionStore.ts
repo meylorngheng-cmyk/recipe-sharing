@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Collection } from '../models/Collection'
+import { useAuthStore } from './authStore'
 
 function loadCollections(): Collection[] {
   try {
@@ -13,37 +14,79 @@ function loadCollections(): Collection[] {
 }
 
 export const useCollectionStore = defineStore('collection', () => {
-  const collections = ref<Collection[]>(loadCollections())
+  const authStore = useAuthStore()
+
+  // Load all collections from localStorage
+  const allCollections = ref<Collection[]>(loadCollections())
+
+  // Show only collections belonging to the logged-in account
+  const collections = computed(() => {
+    const user = authStore.currentUser
+
+    if (!user) return []
+
+    return allCollections.value.filter(
+      collection =>
+        collection.ownerEmail?.toLowerCase() === user.email.toLowerCase(),
+    )
+  })
 
   function saveToStorage() {
     localStorage.setItem(
       'tasteit_collections',
-      JSON.stringify(collections.value),
+      JSON.stringify(allCollections.value),
     )
   }
 
+  // Check collection ownership
+  function ownsCollection(id: number): boolean {
+    const user = authStore.currentUser
+
+    if (!user) return false
+
+    return allCollections.value.some(
+      collection =>
+        collection.id === id &&
+        collection.ownerEmail?.toLowerCase() === user.email.toLowerCase(),
+    )
+  }
+
+  // Create collection
   function createCollection(name: string, description: string) {
+    const user = authStore.currentUser
+    const trimmedName = name.trim()
+
+    if (!user || !trimmedName) return
+
     const newCollection: Collection = {
       id: Date.now(),
-      name: name.trim(),
+      name: trimmedName,
       description: description.trim(),
       recipeIds: [],
       createdAt: new Date().toISOString(),
+      ownerEmail: user.email,
     }
 
-    collections.value.push(newCollection)
+    allCollections.value.push(newCollection)
     saveToStorage()
   }
 
+  // Delete collection
   function deleteCollection(id: number) {
-    collections.value = collections.value.filter(
+    if (!ownsCollection(id)) return
+
+    allCollections.value = allCollections.value.filter(
       collection => collection.id !== id,
     )
+
     saveToStorage()
   }
 
+  // Add recipe to collection
   function addRecipeToCollection(collectionId: number, recipeId: number) {
-    const collection = collections.value.find(
+    if (!ownsCollection(collectionId)) return
+
+    const collection = allCollections.value.find(
       item => item.id === collectionId,
     )
 
@@ -53,11 +96,14 @@ export const useCollectionStore = defineStore('collection', () => {
     saveToStorage()
   }
 
+  // Remove recipe from collection
   function removeRecipeFromCollection(
     collectionId: number,
     recipeId: number,
   ) {
-    const collection = collections.value.find(
+    if (!ownsCollection(collectionId)) return
+
+    const collection = allCollections.value.find(
       item => item.id === collectionId,
     )
 
@@ -66,6 +112,27 @@ export const useCollectionStore = defineStore('collection', () => {
     collection.recipeIds = collection.recipeIds.filter(
       id => id !== recipeId,
     )
+
+    saveToStorage()
+  }
+
+  // Update collection
+  function updateCollection(
+    id: number,
+    name: string,
+    description: string,
+  ) {
+    if (!ownsCollection(id) || !name.trim()) return
+
+    const collection = allCollections.value.find(
+      item => item.id === id,
+    )
+
+    if (!collection) return
+
+    collection.name = name.trim()
+    collection.description = description.trim()
+
     saveToStorage()
   }
 
@@ -75,6 +142,7 @@ export const useCollectionStore = defineStore('collection', () => {
     collections,
     collectionCount,
     createCollection,
+    updateCollection,
     deleteCollection,
     addRecipeToCollection,
     removeRecipeFromCollection,

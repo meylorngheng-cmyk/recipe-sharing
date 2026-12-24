@@ -6,6 +6,7 @@ export interface Collection {
   description: string
   recipeIds: number[]
   createdAt: string
+  ownerEmail?: string
 }
 
 

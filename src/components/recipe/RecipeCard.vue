@@ -3,10 +3,18 @@
 import type { Recipe } from '../../models/Recipe'
 import '../../assets/styles/recipe-card.css'
 import { RouterLink } from 'vue-router'
+import { resolveRecipeImage } from '../../data/images'
 
-defineProps<{
+const props = defineProps<{
   recipe: Recipe
 }>()
+
+console.log(
+  'Recipe:',
+  props.recipe.title,
+  '| Image value:',
+  props.recipe.image,
+)
 
 const emit = defineEmits<{
   save: [recipeId: number]
@@ -20,7 +28,7 @@ const emit = defineEmits<{
   >
     <article class="recipe-card">
       <img
-        :src="recipe.image"
+        :src="resolveRecipeImage(recipe.image)"
         :alt="recipe.title"
         class="recipe-image"
       />

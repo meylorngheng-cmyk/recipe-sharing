@@ -40,3 +40,12 @@ __screenshots__/
 
 test-results/
 playwright-report/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+backend/.agents/
+backend/.claude/
+backend/.windsurf/

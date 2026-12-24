@@ -1,81 +1,417 @@
+/* =================================
+   TASTEIT — MY RECIPES
+   Uses the shared homepage palette
+================================= */
 
 .my-recipes-page {
-  min-height: 75vh;
+  min-height: 80vh;
+  padding: 64px 6%;
+  box-sizing: border-box;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.my-recipes-content {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* Page heading */
+
+.my-recipes-header {
   display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin: 8px 0 38px;
+}
+
+.my-recipes-eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.my-recipes-heading h1 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: clamp(34px, 4vw, 46px);
+  line-height: 1.12;
+}
+
+.my-recipes-heading p {
+  margin: 5px 0;
+  color: var(--color-text);
+  opacity: 0.68;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.my-recipes-heading .my-recipes-welcome {
+  color: var(--color-text);
+  opacity: 0.9;
+  font-weight: 700;
+}
+
+/* Buttons and links */
+
+.primary-action,
+.secondary-action {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, transform 0.2s ease;
 }
 
-.my-recipes-card {
-  max-width: 480px;
-  width: 100%;
-  padding: 45px 35px;
-  text-align: center;
-  background: #ffffff;
-  border: 1px solid #eee6dc;
-  border-radius: 22px;
-  box-shadow: 0 10px 35px rgba(60, 40, 20, 0.06);
+.primary-action {
+  background: var(--color-primary);
+  color: var(--color-white);
 }
 
-.lock-icon {
-  width: 65px;
-  height: 65px;
-  margin: 0 auto 22px;
+.primary-action:hover {
+  background: var(--color-text);
+  color: var(--color-white);
+  transform: translateY(-2px);
+}
+
+.secondary-action {
+  border-color: var(--color-secondary-bg);
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.secondary-action:hover {
+  border-color: var(--color-primary);
+  background: var(--color-secondary-bg);
+}
+
+.add-recipe-action {
+  flex-shrink: 0;
+}
+
+.add-recipe-action span {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.text-action {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.text-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Recipe grid and cards */
+
+.my-recipes-grid {
   display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #faf1e9;
-  color: #d97745;
-  font-size: 35px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
 }
 
-.my-recipes-card h1 {
-  font-size: 26px;
-  color: #252525;
-  margin-bottom: 12px;
+.my-recipe-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-radius: 22px;
+  background: var(--color-white);
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--color-text) 6%, transparent);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.my-recipes-card > p {
-  color: #777777;
-  font-size: 14px;
+.my-recipe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.my-recipe-image-link {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--color-secondary-bg);
+}
+
+.my-recipe-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.my-recipe-card:hover .my-recipe-image {
+  transform: scale(1.035);
+}
+
+.my-recipe-category {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.my-recipe-information {
+  padding: 21px 21px 20px;
+}
+
+.my-recipe-information h2 {
+  margin: 0 0 9px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.my-recipe-information > p {
+  min-height: 45px;
+  margin: 0;
+  color: var(--color-text);
+  opacity: 0.68;
+  font-size: 13px;
   line-height: 1.7;
 }
 
-.my-recipes-actions {
+.my-recipe-actions {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin: 28px 0 22px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.recipe-management-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-action,
+.delete-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--color-secondary-bg);
+  border-radius: 999px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.edit-action:hover {
+  border-color: var(--color-primary);
+  background: var(--color-secondary-bg);
+}
+
+.delete-action {
+  border-color: color-mix(in srgb, var(--color-text) 16%, transparent);
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.delete-action:hover {
+  border-color: var(--color-text);
+  background: var(--color-secondary-bg);
+}
+
+/* Guest and empty states */
+
+.my-recipes-card {
+  max-width: 510px;
+  margin: 75px auto;
+  padding: 48px 38px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-radius: 26px;
+  background: var(--color-white);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--color-text) 7%, transparent);
+  text-align: center;
+}
+
+.guest-card {
+  margin-top: 50px;
+}
+
+.lock-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  background: var(--color-secondary-bg);
+  color: var(--color-primary);
+  font-size: 29px;
+}
+
+.my-recipes-card h1,
+.my-recipes-card h2 {
+  margin: 0 0 12px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+}
+
+.my-recipes-card h1 {
+  font-size: 30px;
+}
+
+.my-recipes-card h2 {
+  font-size: 26px;
+}
+
+.my-recipes-card p {
+  margin: 0 auto;
+  max-width: 390px;
+  color: var(--color-text);
+  opacity: 0.68;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.my-recipes-card .my-recipes-actions {
+  justify-content: center;
   flex-wrap: wrap;
+  margin: 26px 0 20px;
 }
 
-.login-action,
-.register-action {
-  padding: 12px 22px;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 600;
+.my-recipes-card > .text-action {
+  display: inline-block;
+  margin-top: 24px;
 }
 
-.login-action {
-  background: #171717;
-  color: #ffffff;
+.empty-card .primary-action {
+  margin-top: 24px;
 }
 
-.register-action {
-  background: #d97745;
-  color: #ffffff;
+/* Loading and error states */
+
+.my-recipes-state {
+  padding: 65px 24px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-radius: 22px;
+  background: var(--color-white);
+  text-align: center;
 }
 
-.back-home {
-  color: #d97745;
-  font-size: 13px;
-  font-weight: 600;
+.my-recipes-state p {
+  color: var(--color-text);
+  opacity: 0.7;
 }
 
-@media (max-width: 500px) {
+.my-recipes-state h2 {
+  color: var(--color-text);
+  font-family: Georgia, serif;
+}
+
+.state-mark {
+  color: var(--color-primary);
+  font-size: 28px;
+}
+
+/* Responsive */
+
+@media (max-width: 950px) {
+  .my-recipes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .my-recipes-page {
+    padding: 38px 18px;
+  }
+
+  .my-recipes-header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 28px;
+  }
+
+  .my-recipes-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .my-recipe-image-link {
+    aspect-ratio: 16 / 9;
+  }
+
   .my-recipes-card {
-    padding: 35px 22px;
+    margin: 42px auto;
+    padding: 38px 22px;
+  }
+}
+
+@media (max-width: 390px) {
+  .my-recipe-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .recipe-management-actions {
+    width: 100%;
+  }
+
+  .recipe-management-actions > * {
+    flex: 1;
+  }
+
+  .my-recipes-card .my-recipes-actions {
+    flex-direction: column;
+  }
+
+  .my-recipes-card .my-recipes-actions > * {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-recipe-card,
+  .my-recipe-image,
+  .primary-action,
+  .secondary-action {
+    transition: none;
   }
 }

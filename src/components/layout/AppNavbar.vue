@@ -34,7 +34,7 @@ const userInitial = computed(() => {
     <nav class="nav-links">
       <RouterLink to="/" class="nav-link">Recipes</RouterLink>
       <RouterLink to="/collections" class="nav-link">Collections</RouterLink>
-      <RouterLink to="/#seasonal">Seasonal</RouterLink>
+      <RouterLink to="/seasonal">Seasonal</RouterLink>
       <RouterLink to="/plan" class="nav-link">Plan</RouterLink>
     </nav>
 

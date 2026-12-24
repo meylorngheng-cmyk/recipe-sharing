@@ -2,6 +2,7 @@
 import type { Recipe } from '../models/Recipe'
 import { getRecipeImage } from './images'
 
+
 export const recipes: Recipe[] = [
   {
     id: 1,

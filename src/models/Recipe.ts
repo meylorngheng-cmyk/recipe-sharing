@@ -10,4 +10,5 @@ export interface Recipe {
   preparationTime: number
   cookingTime: number
   author: string
+  authorEmail?: string
 }

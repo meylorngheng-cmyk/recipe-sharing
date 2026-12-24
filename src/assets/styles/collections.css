@@ -1,6 +1,6 @@
-
 /* =================================
-   MODERN COLLECTIONS PAGE
+   TASTEIT - COLLECTIONS PAGE
+   Homepage palette: sage, cream and deep green
 ================================= */
 
 .collections-page {
@@ -8,76 +8,85 @@
   margin: 0 auto;
   padding: 55px 0 90px;
   color: var(--color-text);
-}
-
-/* Header */
-
-.collections-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  margin-bottom: 45px;
-  padding: 38px 42px;
-  background: linear-gradient(120deg, #e8e5d8, #f5e9dc);
-  border-radius: 26px;
+  box-sizing: border-box;
 }
 
 .collections-eyebrow {
   display: inline-block;
   margin-bottom: 12px;
   color: var(--color-primary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   letter-spacing: 2px;
+}
+
+.collections-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  margin-bottom: 42px;
+  padding: 40px 44px;
+  background: var(--color-secondary-bg);
+  border: 1px solid rgba(80, 94, 73, 0.1);
+  border-radius: 26px;
 }
 
 .collections-header h1 {
   margin: 0 0 12px;
+  color: var(--color-text);
   font-family: Georgia, serif;
   font-size: clamp(32px, 5vw, 46px);
-  font-weight: 550;
+  font-weight: 500;
+  line-height: 1.15;
 }
 
 .collections-header p {
+  max-width: 560px;
   margin: 0;
-  color: #73766d;
+  color: var(--color-text);
+  opacity: 0.72;
   font-size: 15px;
   line-height: 1.7;
 }
 
-/* Main buttons */
-
 .create-collection-btn {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   padding: 14px 23px;
-  border: none;
-  border-radius: 30px;
+  border: 1px solid var(--color-primary);
+  border-radius: 28px;
   background: var(--color-primary);
-  color: white;
+  color: var(--color-white);
+  font: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .create-collection-btn:hover {
   background: var(--color-text);
-  transform: translateY(-3px);
-  box-shadow: 0 8px 18px rgba(55, 58, 50, 0.15);
+  border-color: var(--color-text);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(55, 58, 50, 0.12);
 }
-
-/* Section heading */
 
 .collections-section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 25px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .collections-section-heading h2 {
   margin: 0;
+  color: var(--color-text);
   font-family: Georgia, serif;
   font-size: 27px;
   font-weight: 600;
@@ -89,45 +98,52 @@
   background: var(--color-secondary-bg);
   color: var(--color-text);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 /* Collection cards */
 
-.collections-grid {
+.collections-grid,
+.saved-recipes-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
   gap: 23px;
 }
 
 .collection-card {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding: 28px;
   background: var(--color-white);
-  border: 1px solid rgba(113, 131, 106, 0.12);
-  border-radius: 22px;
+  border: 1px solid rgba(80, 94, 73, 0.14);
+  border-radius: 20px;
   box-shadow: 0 5px 20px rgba(55, 58, 50, 0.045);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .collection-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 14px 30px rgba(55, 58, 50, 0.10);
+  transform: translateY(-4px);
+  border-color: rgba(80, 94, 73, 0.28);
+  box-shadow: 0 13px 28px rgba(55, 58, 50, 0.09);
 }
 
-.collection-card-icon {
+.collection-card-icon,
+.empty-collections-icon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 22px;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 20px;
   border-radius: 17px;
-  background: #e8eee4;
+  background: var(--color-secondary-bg);
   color: var(--color-primary);
   font-size: 27px;
 }
 
 .collection-card h3 {
   margin: 0 0 10px;
+  color: var(--color-text);
   font-family: Georgia, serif;
   font-size: 21px;
 }
@@ -135,160 +151,237 @@
 .collection-card p {
   min-height: 45px;
   margin: 0 0 18px;
-  color: #85877f;
+  color: var(--color-text);
+  opacity: 0.68;
   font-size: 14px;
   line-height: 1.6;
 }
 
-.collection-card > span {
-  display: inline-block;
+.collection-card .saved-count {
   color: var(--color-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Collection action buttons */
+.view-collection-btn,
+.edit-collection-btn,
+.delete-collection-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
 
 .view-collection-btn {
-  width: 100%;
   margin: 22px 0 10px;
-  padding: 12px 16px;
-  border: none;
-  border-radius: 25px;
+  border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.25s ease;
+  color: var(--color-white);
 }
 
 .view-collection-btn:hover {
+  border-color: var(--color-text);
   background: var(--color-text);
 }
 
-.delete-collection-btn {
-  display: block;
-  margin: 0 auto;
-  padding: 7px 15px;
-  border: none;
+.edit-collection-btn {
+  margin-bottom: 8px;
+  border: 1px solid var(--color-primary);
   background: transparent;
-  color: #b66f59;
-  font-size: 13px;
-  cursor: pointer;
+  color: var(--color-primary);
+}
+
+.edit-collection-btn:hover {
+  background: var(--color-secondary-bg);
+}
+
+.delete-collection-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a34d45;
 }
 
 .delete-collection-btn:hover {
-  color: #8e3e2c;
-  text-decoration: underline;
+  border-color: rgba(163, 77, 69, 0.25);
+  background: rgba(163, 77, 69, 0.07);
 }
 
-/* Empty state */
+/* Empty states and guest view */
 
 .empty-collections {
-  padding: 65px 25px;
+  padding: 62px 25px;
+  border: 1px dashed rgba(80, 94, 73, 0.32);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.68);
   text-align: center;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px dashed #c9cdbf;
-  border-radius: 24px;
 }
 
 .empty-collections-icon {
-  display: grid;
-  place-items: center;
-  width: 65px;
-  height: 65px;
+  width: 66px;
+  height: 66px;
   margin: 0 auto 20px;
   border-radius: 50%;
-  background: #e8eee4;
-  color: var(--color-primary);
   font-size: 32px;
 }
 
+.empty-collections h2,
 .empty-collections h3 {
-  margin-bottom: 10px;
+  margin: 0 0 10px;
+  color: var(--color-text);
   font-family: Georgia, serif;
-  font-size: 23px;
+  font-size: 24px;
 }
 
 .empty-collections p {
-  margin-bottom: 22px;
-  color: #85877f;
-  line-height: 1.6;
+  max-width: 540px;
+  margin: 0 auto 23px;
+  color: var(--color-text);
+  opacity: 0.7;
+  line-height: 1.7;
 }
 
-/* Collection form */
+.guest-collections {
+  max-width: 720px;
+  margin: 35px auto;
+  padding: 58px 30px;
+  background: var(--color-secondary-bg);
+  border-style: solid;
+  border-color: rgba(80, 94, 73, 0.1);
+}
+
+.guest-collections .collections-eyebrow {
+  display: block;
+}
+
+/* Create collection form */
 
 .collection-form {
   margin-bottom: 40px;
   padding: 30px;
-  background: white;
-  border-radius: 22px;
+  background: var(--color-white);
+  border: 1px solid rgba(80, 94, 73, 0.12);
+  border-radius: 20px;
   box-shadow: 0 5px 20px rgba(55, 58, 50, 0.06);
 }
 
 .collection-form h2 {
-  margin-top: 0;
+  margin: 0 0 22px;
+  color: var(--color-text);
   font-family: Georgia, serif;
+  font-size: 25px;
+}
+
+.collection-form form,
+.edit-collection-modal form {
+  display: flex;
+  flex-direction: column;
+}
+
+.collection-form label,
+.edit-collection-modal label {
+  margin: 0 0 8px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .collection-form input,
-.collection-form textarea {
+.collection-form textarea,
+.edit-collection-modal input,
+.edit-collection-modal textarea {
   width: 100%;
-  margin: 9px 0 20px;
+  box-sizing: border-box;
+  margin: 0 0 20px;
   padding: 13px 15px;
-  border: 1px solid #deded5;
-  border-radius: 12px;
-  background: #faf9f6;
+  border: 1px solid rgba(80, 94, 73, 0.2);
+  border-radius: 11px;
+  background: #fbfcf9;
+  color: var(--color-text);
   font: inherit;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.collection-form textarea,
+.edit-collection-modal textarea {
+  min-height: 105px;
+  resize: vertical;
+  line-height: 1.6;
 }
 
 .collection-form input:focus,
-.collection-form textarea:focus {
+.collection-form textarea:focus,
+.edit-collection-modal input:focus,
+.edit-collection-modal textarea:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(113, 131, 106, 0.12);
+  box-shadow: 0 0 0 3px rgba(113, 131, 106, 0.14);
 }
 
-.collection-form-actions {
+.collection-form-actions,
+.edit-modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+  margin-top: 4px;
 }
 
-.collection-form-actions button {
+.collection-form-actions button,
+.edit-modal-actions button {
   padding: 11px 20px;
-  border: none;
-  border-radius: 22px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.collection-form-actions button[type="submit"] {
+.secondary-action,
+.cancel-edit-collection-btn {
+  border-color: rgba(80, 94, 73, 0.22) !important;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.secondary-action:hover,
+.cancel-edit-collection-btn:hover {
+  background: var(--color-secondary-bg);
+}
+
+.primary-action,
+.save-edit-collection-btn {
   background: var(--color-primary);
-  color: white;
+  color: var(--color-white);
+}
+
+.primary-action:hover,
+.save-edit-collection-btn:hover {
+  background: var(--color-text);
 }
 
 /* Saved recipe cards */
 
 .saved-recipes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-  gap: 25px;
   margin-top: 25px;
 }
 
 .saved-recipe-card {
   overflow: hidden;
-  background: white;
-  border: 1px solid rgba(113, 131, 106, 0.12);
-  border-radius: 22px;
+  background: var(--color-white);
+  border: 1px solid rgba(80, 94, 73, 0.13);
+  border-radius: 20px;
   box-shadow: 0 5px 20px rgba(55, 58, 50, 0.05);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
 .saved-recipe-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 14px 30px rgba(55, 58, 50, 0.10);
+  transform: translateY(-4px);
+  box-shadow: 0 13px 28px rgba(55, 58, 50, 0.09);
 }
 
 .saved-recipe-link {
@@ -302,6 +395,11 @@
   width: 100%;
   height: 190px;
   object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.saved-recipe-card:hover .saved-recipe-link img {
+  transform: scale(1.035);
 }
 
 .saved-recipe-content {
@@ -311,188 +409,241 @@
 .saved-recipe-content span {
   color: var(--color-primary);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
 .saved-recipe-content h3 {
   margin: 10px 0;
+  color: var(--color-text);
   font-family: Georgia, serif;
   font-size: 20px;
 }
 
 .saved-recipe-content p {
-  color: #85877f;
+  margin: 0;
+  color: var(--color-text);
+  opacity: 0.68;
   font-size: 14px;
   line-height: 1.6;
 }
-
-.remove-saved-recipe-btn {
-  margin: 8px 20px 20px;
-  padding: 9px 17px;
-  border: 1px solid #85877f;
-  border-radius: 22px;
-  background: transparent;
-  color:black;
-  font-size: 13px;
-  cursor: pointer;
-  transition: 0.25s ease;
-}
-
-.remove-saved-recipe-btn:hover {
-  background: var(--color-background);
-  color: white;
-}
-
-/* Back button */
-
-.back-collections-btn {
-  margin-bottom: 25px;
-  padding: 10px 18px;
-  border: none;
-  border-radius: 22px;
-  background: var(--color-secondary-bg);
-  color: var(--color-text);
-  text-decoration: none;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.back-collections-btn:hover {
-  background: var(--color-sage);
-}
-
-
-/* =================================
-   MODERN COLLECTION DETAIL
-================================= */
-
-.collection-detail {
-  animation: collectionFadeIn 0.35s ease;
-}
-
-.collection-detail > .collections-header {
-  min-height: 190px;
-  margin-top: 15px;
-  background:
-    radial-gradient(circle at 90% 15%, rgba(168, 180, 154, 0.35), transparent 35%),
-    linear-gradient(120deg, #e8e5d8, #f5e9dc);
-}
-
-.collection-detail .collections-header h1 {
-  font-size: clamp(34px, 5vw, 48px);
-}
-
-.collection-detail .collections-section-heading {
-  margin-top: 45px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #deded5;
-}
-
-.collection-detail .collections-section-heading span {
-  background: #e8eee4;
-  color: var(--color-primary);
-  font-weight: 600;
-}
-
-/* Back button */
-
-.collection-detail .back-collections-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 19px;
-  border: 1px solid #deded5;
-  border-radius: 25px;
-  background: white;
-  color: var(--color-text);
-  font-size: 14px;
-  font-weight: 600;
-  transition: all 0.25s ease;
-}
-
-.collection-detail .back-collections-btn:hover {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
-  transform: translateX(-3px);
-}
-
-/* Recipe image */
-
-.saved-recipe-card {
-  position: relative;
-}
-
-.saved-recipe-link img {
-  transition: transform 0.4s ease;
-}
-
-.saved-recipe-card:hover .saved-recipe-link img {
-  transform: scale(1.04);
-}
-
-.saved-recipe-card {
-  overflow: hidden;
-}
-
-/* Remove button */
 
 .remove-saved-recipe-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 105px;
-  font-weight: 600;
+  margin: 8px 20px 20px;
+  padding: 9px 17px;
+  border: 1px solid rgba(80, 94, 73, 0.35);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
-/* Empty collection */
-
-.collection-detail .empty-collections {
-  margin-top: 25px;
+.remove-saved-recipe-btn:hover {
+  background: var(--color-secondary-bg);
 }
 
-/* Page animation */
+/* Detail page and back button */
+
+.collection-detail {
+  animation: collectionFadeIn 0.3s ease;
+}
+
+.collection-detail > .back-collections-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.back-collections-btn {
+  padding: 11px 19px;
+  border: 1px solid rgba(80, 94, 73, 0.2);
+  border-radius: 24px;
+  background: var(--color-secondary-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.back-collections-btn:hover {
+  transform: translateX(-2px);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.detail-header {
+  min-height: 170px;
+  margin-top: 0;
+}
+
+.collection-detail .collections-section-heading {
+  margin-top: 40px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid rgba(80, 94, 73, 0.16);
+}
+
+/* Edit collection modal */
+
+.edit-collection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(35, 38, 32, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.edit-collection-modal {
+  width: min(480px, 100%);
+  max-height: min(90vh, 720px);
+  overflow-y: auto;
+  padding: 32px;
+  background: var(--color-white);
+  border: 1px solid rgba(80, 94, 73, 0.12);
+  border-radius: 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: collectionModalIn 0.22s ease;
+}
+
+.edit-modal-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.edit-modal-heading h2 {
+  margin: 0 0 9px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 28px;
+}
+
+.edit-modal-heading p {
+  margin: 0;
+  color: var(--color-text);
+  opacity: 0.68;
+  font-size: 14px;
+}
+
+.close-edit-modal {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-secondary-bg);
+  color: var(--color-text);
+  font-size: 25px;
+  cursor: pointer;
+}
+
+.close-edit-modal:hover {
+  background: rgba(113, 131, 106, 0.2);
+}
+
+.collection-error {
+  margin: 0 0 15px;
+  color: #b0443c;
+  font-size: 13px;
+}
+
+.collection-success {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid rgba(80, 94, 73, 0.12);
+  border-radius: 12px;
+  background: var(--color-secondary-bg);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.create-collection-btn:focus-visible,
+.view-collection-btn:focus-visible,
+.edit-collection-btn:focus-visible,
+.delete-collection-btn:focus-visible,
+.remove-saved-recipe-btn:focus-visible,
+.back-collections-btn:focus-visible,
+.collection-form button:focus-visible,
+.edit-collection-modal button:focus-visible {
+  outline: 3px solid rgba(113, 131, 106, 0.25);
+  outline-offset: 3px;
+}
+
+@keyframes collectionModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
 @keyframes collectionFadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
 
-@media (max-width: 650px) {
-  .collection-detail > .collections-header {
-    min-height: auto;
-  }
+/* Responsive design */
 
-  .collection-detail .collections-section-heading {
-    margin-top: 30px;
-  }
-}
-
-
-/* Mobile responsive */
-
-@media (max-width: 650px) {
+@media (max-width: 700px) {
   .collections-page {
-    padding-top: 30px;
+    padding: 32px 0 60px;
   }
 
   .collections-header {
     align-items: flex-start;
     flex-direction: column;
-    padding: 27px 23px;
+    padding: 30px 25px;
+    margin-bottom: 32px;
   }
 
-  .create-collection-btn {
+  .collections-header .create-collection-btn {
     width: 100%;
+  }
+
+  .collections-grid,
+  .saved-recipes-grid {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+
+  .collection-form {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  .collections-page {
+    width: min(100% - 28px, 1200px);
+  }
+
+  .collections-header {
+    padding: 25px 21px;
+    border-radius: 20px;
   }
 
   .collections-section-heading h2 {
@@ -504,15 +655,104 @@
     grid-template-columns: 1fr;
   }
 
-  .collection-form {
-    padding: 22px;
+  .collection-form-actions,
+  .edit-modal-actions {
+    flex-direction: column-reverse;
   }
 
-  .collection-form-actions {
-    flex-direction: column;
-  }
-
-  .collection-form-actions button {
+  .collection-form-actions button,
+  .edit-modal-actions button {
     width: 100%;
+  }
+
+  .edit-collection-modal {
+    padding: 25px 20px;
+  }
+
+  .guest-collections {
+    padding: 42px 20px;
+  }
+}
+
+/* =================================
+   COLLECTION CARD BUTTON LAYOUT
+   View button smaller; Edit/Delete equal and centered
+================================= */
+
+.collection-card {
+  display: grid;
+  grid-template-columns: 110px 110px;
+  justify-content: center;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 0;
+}
+
+/* Keep the card information on its own full row */
+.collection-card > .collection-card-icon,
+.collection-card > h3,
+.collection-card > p,
+.collection-card > .saved-count {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* Smaller View Collection button */
+.collection-card > .view-collection-btn {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 72%;
+  margin: 18px 0 14px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+}
+
+/* Equal-sized Edit and Delete buttons, centered in one row */
+.collection-card > .edit-collection-btn,
+.collection-card > .delete-collection-btn {
+  grid-column: auto;
+  justify-self: stretch;
+  width: 110px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 999px;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.collection-card > .edit-collection-btn {
+  border: 1px solid rgba(80, 94, 73, 0.18);
+  background: var(--color-secondary-bg);
+  color: var(--color-text);
+}
+
+.collection-card > .edit-collection-btn:hover {
+  background: rgba(113, 131, 106, 0.2);
+}
+
+.collection-card > .delete-collection-btn {
+  border: 1px solid rgba(80, 94, 73, 0.2);
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.collection-card > .delete-collection-btn:hover {
+  border-color: rgba(163, 77, 69, 0.3);
+  background: rgba(163, 77, 69, 0.06);
+  color: #a34d45;
+}
+
+@media (max-width: 520px) {
+  .collection-card {
+    grid-template-columns: 100px 100px;
+    column-gap: 12px;
+  }
+
+  .collection-card > .edit-collection-btn,
+  .collection-card > .delete-collection-btn {
+    width: 100px;
   }
 }

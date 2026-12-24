@@ -1,0 +1,821 @@
+/* TASTEIT — SEASONAL DISCOVERIES
+   Modern editorial layout. Photos are rendered in Vue template <img> elements,
+   never embedded as CSS background-image URLs.
+*/
+
+.seasonal-page {
+  width: min(1240px, calc(100% - 48px));
+  margin: 42px auto 88px;
+  color: var(--color-text);
+}
+
+.seasonal-kicker {
+  display: block;
+  color: var(--color-primary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.9px;
+  line-height: 1.6;
+}
+
+/* Hero */
+
+.seasonal-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid rgba(80, 94, 73, .10);
+  border-radius: 28px;
+  background: var(--color-secondary-bg);
+}
+
+.seasonal-hero-copy {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  padding: 54px 48px;
+}
+
+.seasonal-hero-copy h1 {
+  margin: 20px 0 17px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: clamp(43px, 5vw, 65px);
+  font-weight: 500;
+  letter-spacing: -2px;
+  line-height: 1.04;
+}
+
+.seasonal-hero-copy h1 em {
+  color: var(--color-primary);
+  font-weight: 400;
+}
+
+.seasonal-hero-copy p {
+  max-width: 390px;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.85;
+  opacity: .72;
+}
+
+.seasonal-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 27px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-primary);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.seasonal-hero-link span {
+  font-size: 17px;
+  transition: transform .2s ease;
+}
+
+.seasonal-hero-link:hover span {
+  transform: translateY(4px);
+}
+
+.seasonal-hero-visual {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 430px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 72% 22%, rgba(255,255,255,.65), transparent 28%),
+    radial-gradient(ellipse at 22% 85%, rgba(255,255,255,.22), transparent 32%),
+    linear-gradient(135deg, #d8ddcb 0%, #aab99c 48%, #75896e 100%);
+}
+
+.seasonal-hero-visual::before,
+.seasonal-hero-visual::after {
+  position: absolute;
+  content: "";
+  border: 1px solid rgba(255,255,255,.42);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: rotate(-25deg);
+}
+
+.seasonal-hero-visual::before {
+  top: -130px;
+  right: -80px;
+  width: 430px;
+  height: 580px;
+}
+
+.seasonal-hero-visual::after {
+  top: -70px;
+  right: -10px;
+  width: 300px;
+  height: 440px;
+}
+
+.seasonal-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.seasonal-hero-visual.has-recipe-image::after {
+  z-index: 1;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(24,31,21,.48));
+  transform: none;
+}
+
+.hero-image-caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+  padding: 25px 30px;
+  color: white;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.hero-caption-mark {
+  font-family: Georgia, serif;
+  font-size: 33px;
+  font-weight: 400;
+  letter-spacing: -2px;
+}
+
+.hero-stamp {
+  position: absolute;
+  z-index: 2;
+  top: 38px;
+  right: 34px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  width: 122px;
+  height: 122px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 50%;
+  background: rgba(250,249,241,.9);
+  color: var(--color-text);
+  text-align: center;
+  transform: rotate(8deg);
+}
+
+.hero-stamp span {
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.hero-stamp strong {
+  margin: 5px 0;
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* Section headings */
+
+.season-explorer,
+.seasonal-recipes {
+  margin-top: 72px;
+}
+
+.seasonal-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 27px;
+}
+
+.seasonal-section-heading h2 {
+  margin: 8px 0 0;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: clamp(29px, 3.5vw, 36px);
+  font-weight: 500;
+  letter-spacing: -.8px;
+}
+
+.seasonal-section-heading > p {
+  max-width: 310px;
+  margin: 0 0 4px;
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.7;
+  opacity: .62;
+}
+
+.season-group-label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 31px 0 16px;
+}
+
+.season-group-label > span {
+  color: var(--color-primary);
+  font-family: Georgia, serif;
+  font-size: 13px;
+}
+
+.season-group-label h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.season-group-label > div {
+  height: 1px;
+  flex: 1;
+  background: rgba(80,94,73,.16);
+}
+
+.cambodia-group-label {
+  margin-top: 38px;
+}
+
+/* Season cards — CSS-only abstract artwork, no photo URLs */
+
+.season-card-grid {
+  display: grid;
+  gap: 15px;
+}
+
+.world-season-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cambodia-season-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.season-editorial-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 258px;
+  padding: 19px;
+  overflow: hidden;
+  border: 1px solid rgba(80,94,73,.12);
+  border-radius: 19px;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.season-editorial-card::before,
+.season-editorial-card::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.season-editorial-card::before {
+  top: -22%;
+  right: -18%;
+  width: 82%;
+  height: 92%;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 48% 52% 62% 38%;
+  transform: rotate(25deg);
+  transition: transform .45s ease;
+}
+
+.season-editorial-card::after {
+  right: -10%;
+  bottom: -42%;
+  width: 82%;
+  height: 92%;
+  border: 1px solid rgba(255,255,255,.24);
+  border-radius: 50%;
+}
+
+.season-editorial-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 13px 28px rgba(45,52,39,.13);
+}
+
+.season-editorial-card:hover::before {
+  transform: rotate(38deg) scale(1.08);
+}
+
+.season-editorial-card.selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(113,131,106,.22), 0 13px 28px rgba(45,52,39,.12);
+}
+
+.season-spring { background: linear-gradient(145deg, #b9c9a9, #748e70); }
+.season-summer { background: linear-gradient(145deg, #e0c47d, #9eaa70); }
+.season-autumn { background: linear-gradient(145deg, #c99b76, #8a6c55); }
+.season-winter { background: linear-gradient(145deg, #b5c9c0, #6d8980); }
+.season-dry { background: linear-gradient(145deg, #e2c47f, #9a9d67); }
+.season-rainy { background: linear-gradient(145deg, #a8c0ad, #5d806e); }
+
+.season-card-number {
+  align-self: flex-start;
+  padding: 6px 9px;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 20px;
+  color: rgba(255,255,255,.94);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.season-card-bottom {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.season-card-subtitle {
+  margin-bottom: 5px;
+  color: rgba(255,255,255,.86);
+  font-size: 10px;
+  letter-spacing: .6px;
+}
+
+.season-card-bottom strong {
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.season-card-action {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255,255,255,.48);
+  color: rgba(255,255,255,.94);
+  font-size: 9px;
+  letter-spacing: .7px;
+}
+
+/* Season details */
+
+.season-feature {
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  min-height: 320px;
+  margin-top: 70px;
+  overflow: hidden;
+  border: 1px solid rgba(80,94,73,.10);
+  border-radius: 22px;
+  background: var(--color-secondary-bg);
+  scroll-margin-top: 25px;
+}
+
+.season-feature-copy {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  padding: 42px 45px;
+}
+
+.season-feature-copy h2 {
+  margin: 12px 0 4px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 43px;
+  font-weight: 500;
+}
+
+.season-feature-subtitle {
+  margin: 0;
+  color: var(--color-primary);
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+}
+
+.season-feature-description {
+  max-width: 450px;
+  margin: 17px 0 22px;
+  color: var(--color-text);
+  font-size: 13px;
+  line-height: 1.8;
+  opacity: .7;
+}
+
+.season-ingredient-block {
+  width: 100%;
+}
+
+.ingredient-heading {
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.ingredient-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.ingredient-list span {
+  padding: 7px 11px;
+  border: 1px solid rgba(80,94,73,.16);
+  border-radius: 20px;
+  background: rgba(255,255,255,.56);
+  color: var(--color-text);
+  font-size: 10px;
+}
+
+.season-feature-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #c6d0b8, #829678);
+  color: rgba(255,255,255,.9);
+}
+
+.season-feature-art::before,
+.season-feature-art::after {
+  position: absolute;
+  content: "";
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 50%;
+}
+
+.season-feature-art::before {
+  width: 280px;
+  height: 390px;
+  transform: rotate(35deg);
+}
+
+.season-feature-art::after {
+  width: 210px;
+  height: 310px;
+  transform: rotate(-35deg);
+}
+
+.feature-spring { background: linear-gradient(135deg, #c8d5b7, #879c78); }
+.feature-summer { background: linear-gradient(135deg, #e0c783, #9eaa70); }
+.feature-autumn { background: linear-gradient(135deg, #c99b76, #8b694e); }
+.feature-winter { background: linear-gradient(135deg, #aabdb5, #6c8981); }
+.feature-dry { background: linear-gradient(135deg, #dfc37f, #89966b); }
+.feature-rainy { background: linear-gradient(135deg, #91ad9b, #557d6d); }
+
+.feature-art-small,
+.feature-art-bottom {
+  position: absolute;
+  z-index: 1;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.feature-art-small {
+  top: 27px;
+  left: 28px;
+}
+
+.feature-art-bottom {
+  right: 28px;
+  bottom: 27px;
+}
+
+.feature-art-large {
+  z-index: 1;
+  font-family: Georgia, serif;
+  font-size: 190px;
+  font-weight: 400;
+  line-height: 1;
+  opacity: .72;
+}
+
+/* Recipe collection */
+
+.seasonal-view-all {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-primary);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.seasonal-recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 21px;
+}
+
+.seasonal-recipe-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(80,94,73,.13);
+  border-radius: 17px;
+  background: var(--color-white);
+  color: inherit;
+  text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.seasonal-recipe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(45,52,39,.09);
+}
+
+.seasonal-recipe-image-wrap {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  background: var(--color-secondary-bg);
+}
+
+.seasonal-recipe-image-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+
+.seasonal-recipe-card:hover img {
+  transform: scale(1.04);
+}
+
+.recipe-image-arrow {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.94);
+  color: var(--color-text);
+}
+
+.seasonal-recipe-info {
+  padding: 16px;
+}
+
+.seasonal-recipe-info > span {
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.seasonal-recipe-info h3 {
+  margin: 7px 0;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.seasonal-recipe-info p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: .62;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.seasonal-message,
+.seasonal-empty-state {
+  padding: 35px;
+  border: 1px dashed rgba(80,94,73,.2);
+  border-radius: 16px;
+  background: rgba(255,255,255,.5);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.seasonal-empty-state > span {
+  color: var(--color-primary);
+  font-size: 30px;
+}
+
+.seasonal-empty-state h3 {
+  margin: 10px 0 7px;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.seasonal-empty-state p {
+  margin: 0 0 15px;
+  font-size: 12px;
+  opacity: .65;
+}
+
+.seasonal-empty-state a {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* Closing note */
+
+.seasonal-note {
+  max-width: 700px;
+  margin: 72px auto 0;
+  padding: 34px 25px;
+  border-top: 1px solid rgba(80,94,73,.16);
+  border-bottom: 1px solid rgba(80,94,73,.16);
+  text-align: center;
+}
+
+.seasonal-note p {
+  margin: 12px 0 0;
+  color: var(--color-text);
+  font-family: Georgia, serif;
+  font-size: 23px;
+  line-height: 1.55;
+  opacity: .84;
+}
+
+/* Responsive */
+
+@media (max-width: 950px) {
+  .world-season-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .season-editorial-card {
+    min-height: 230px;
+  }
+
+  .seasonal-recipe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .seasonal-page {
+    width: min(100% - 30px, 1240px);
+    margin: 25px auto 58px;
+  }
+
+  .seasonal-hero {
+    grid-template-columns: 1fr;
+    border-radius: 21px;
+  }
+
+  .seasonal-hero-copy {
+    padding: 35px 26px 30px;
+  }
+
+  .seasonal-hero-copy h1 {
+    margin: 15px 0 13px;
+    font-size: 47px;
+  }
+
+  .seasonal-hero-copy p {
+    font-size: 12px;
+  }
+
+  .seasonal-hero-visual {
+    min-height: 250px;
+  }
+
+  .hero-stamp {
+    top: 20px;
+    right: 20px;
+    width: 100px;
+    height: 100px;
+  }
+
+  .hero-stamp strong {
+    font-size: 17px;
+  }
+
+  .season-explorer,
+  .seasonal-recipes {
+    margin-top: 52px;
+  }
+
+  .seasonal-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 20px;
+  }
+
+  .seasonal-section-heading h2 {
+    font-size: 29px;
+  }
+
+  .seasonal-section-heading > p {
+    font-size: 11px;
+  }
+
+  .season-editorial-card {
+    min-height: 190px;
+    padding: 13px;
+    border-radius: 14px;
+  }
+
+  .season-card-bottom strong {
+    font-size: 21px;
+  }
+
+  .season-card-subtitle {
+    font-size: 9px;
+  }
+
+  .season-card-action {
+    font-size: 8px;
+  }
+
+  .season-group-label {
+    gap: 9px;
+  }
+
+  .season-group-label h3 {
+    font-size: 13px;
+  }
+
+  .season-feature {
+    grid-template-columns: 1fr;
+    margin-top: 52px;
+  }
+
+  .season-feature-copy {
+    padding: 28px 23px;
+  }
+
+  .season-feature-copy h2 {
+    font-size: 36px;
+  }
+
+  .season-feature-art {
+    min-height: 220px;
+  }
+
+  .feature-art-large {
+    font-size: 145px;
+  }
+
+  .seasonal-note {
+    margin-top: 52px;
+    padding: 28px 15px;
+  }
+
+  .seasonal-note p {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 460px) {
+  .cambodia-season-grid,
+  .seasonal-recipe-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .seasonal-recipe-image-wrap {
+    height: 205px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-page *,
+  .seasonal-page *::before,
+  .seasonal-page *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}

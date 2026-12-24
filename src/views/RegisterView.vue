@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
@@ -52,68 +51,81 @@ function handleRegister() {
   }
 
   successMessage.value = 'Account created successfully!'
-
   router.push('/')
 }
 </script>
 
-
 <template>
-  <div class="register-page">
-    <div class="register-decoration"></div>
+  <main class="register-page">
+    <div class="register-decoration" aria-hidden="true"></div>
 
-    <div class="register-card">
+    <section class="register-card" aria-labelledby="register-title">
       <div class="register-food-image">
         <img
           src="https://i.pinimg.com/1200x/8d/54/2a/8d542adb54c32191cedd748b8844beaf.jpg"
-          alt="Delicious food"
+          alt="A delicious meal"
         />
+        <div class="auth-image-caption">
+          <span class="auth-image-kicker">JOIN TASTEIT</span>
+          <p>Discover recipes. Share your favorites.</p>
+        </div>
       </div>
 
       <div class="register-content">
-        <h1>Sign Up</h1>
-        <p class="register-subtitle">
-          Join the Tasteit food community!
-        </p>
+        <span class="auth-eyebrow">A PLACE FOR FOOD LOVERS</span>
+        <h1 id="register-title">Create your account</h1>
+        <p class="register-subtitle">Join the Tasteit food community!</p>
 
         <form @submit.prevent="handleRegister">
+          <label class="auth-field-label" for="register-name">Full name</label>
           <div class="register-input">
-            <span>♙</span>
+            <span aria-hidden="true">♙</span>
             <input
+              id="register-name"
               v-model.trim="fullName"
               type="text"
-              placeholder="Full name"
+              placeholder="Your full name"
+              autocomplete="name"
               required
             />
           </div>
 
+          <label class="auth-field-label" for="register-email">Email address</label>
           <div class="register-input">
-            <span>✉</span>
+            <span aria-hidden="true">✉</span>
             <input
+              id="register-email"
               v-model.trim="email"
               type="email"
-              placeholder="Email address"
+              placeholder="you@example.com"
+              autocomplete="email"
               required
             />
           </div>
 
+          <label class="auth-field-label" for="register-password">Password</label>
           <div class="register-input">
-            <span>♙</span>
+            <span aria-hidden="true">⌑</span>
             <input
+              id="register-password"
               v-model="password"
               type="password"
-              placeholder="Password"
+              placeholder="At least 8 characters"
               minlength="8"
+              autocomplete="new-password"
               required
             />
           </div>
 
+          <label class="auth-field-label" for="register-confirm-password">Confirm password</label>
           <div class="register-input">
-            <span>♙</span>
+            <span aria-hidden="true">⌑</span>
             <input
+              id="register-confirm-password"
               v-model="confirmPassword"
               type="password"
-              placeholder="Confirm password"
+              placeholder="Enter your password again"
+              autocomplete="new-password"
               required
             />
           </div>
@@ -123,31 +135,21 @@ function handleRegister() {
             <span>I agree to the Terms and Conditions.</span>
           </label>
 
-          <p v-if="errorMessage" class="form-message error">
+          <p v-if="errorMessage" class="form-message error" role="alert">
             {{ errorMessage }}
           </p>
-
-          <p v-if="successMessage" class="form-message success">
+          <p v-if="successMessage" class="form-message success" role="status">
             {{ successMessage }}
           </p>
 
-          <button type="submit" class="register-submit">
-            Continue
-          </button>
+          <button type="submit" class="register-submit">Create account</button>
         </form>
 
-        <div class="register-divider">
-          <span>Or sign up with</span>
-        </div>
+        <div class="register-divider"><span>Or sign up with</span></div>
 
         <div class="register-social">
-          <button type="button" class="social-button">
-            Google
-          </button>
-
-          <button type="button" class="social-button">
-            Facebook
-          </button>
+          <button type="button" class="social-button">Google</button>
+          <button type="button" class="social-button">Facebook</button>
         </div>
 
         <p class="login-prompt">
@@ -155,6 +157,6 @@ function handleRegister() {
           <RouterLink to="/login">Log in</RouterLink>
         </p>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>

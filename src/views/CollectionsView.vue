@@ -1,27 +1,53 @@
-
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/authStore'
 import { useCollectionStore } from '../stores/collectionStore'
 import { useRecipeStore } from '../stores/recipeStore'
+import { resolveRecipeImage } from '../data/images'
 import '../assets/styles/collections.css'
 
+const authStore = useAuthStore()
 const collectionStore = useCollectionStore()
 const recipeStore = useRecipeStore()
+const router = useRouter()
 
+// Create collection form
 const showForm = ref(false)
 const collectionName = ref('')
 const collectionDescription = ref('')
+
+// Selected collection
 const selectedCollectionId = ref<number | null>(null)
 
+// Edit collection modal
+const showEditModal = ref(false)
+const editingCollectionId = ref<number | null>(null)
+const editCollectionName = ref('')
+const editCollectionDescription = ref('')
+const editErrorMessage = ref('')
+
+// Success message
+const successMessage = ref('')
+
 // Load recipes when the page opens
-onMounted(() => {
+onMounted(async () => {
   if (recipeStore.recipes.length === 0) {
-    void recipeStore.fetchRecipes()
+    await recipeStore.fetchRecipes()
   }
 })
 
-// Find the selected collection
+// Redirect guests when they try to manage collections
+function requireLogin(): boolean {
+  if (!authStore.currentUser) {
+    router.push('/login')
+    return false
+  }
+
+  return true
+}
+
+// Find selected collection
 const selectedCollection = computed(() =>
   collectionStore.collections.find(
     collection => collection.id === selectedCollectionId.value,
@@ -37,51 +63,152 @@ const savedRecipes = computed(() => {
     .filter(recipe => recipe !== undefined)
 })
 
+// Create collection
 function createCollection() {
-  if (!collectionName.value.trim()) return
+  if (!requireLogin()) return
+
+  const trimmedName = collectionName.value.trim()
+
+  if (!trimmedName) return
 
   collectionStore.createCollection(
-    collectionName.value,
+    trimmedName,
     collectionDescription.value,
   )
 
   collectionName.value = ''
   collectionDescription.value = ''
   showForm.value = false
+  successMessage.value = 'Collection created successfully!'
 }
 
+// Remove recipe from collection
 function removeRecipe(recipeId: number) {
+  if (!requireLogin()) return
   if (selectedCollectionId.value === null) return
 
   collectionStore.removeRecipeFromCollection(
     selectedCollectionId.value,
     recipeId,
   )
+
+  successMessage.value = 'Recipe removed from collection.'
+}
+
+// Open edit modal
+function openEditModal(id: number) {
+  if (!requireLogin()) return
+
+  const collection = collectionStore.collections.find(
+    item => item.id === id,
+  )
+
+  if (!collection) return
+
+  editingCollectionId.value = id
+  editCollectionName.value = collection.name
+  editCollectionDescription.value = collection.description
+  editErrorMessage.value = ''
+  showEditModal.value = true
+}
+
+// Close edit modal
+function closeEditModal() {
+  showEditModal.value = false
+  editingCollectionId.value = null
+  editCollectionName.value = ''
+  editCollectionDescription.value = ''
+  editErrorMessage.value = ''
+}
+
+// Save edited collection
+function saveEditedCollection() {
+  if (!requireLogin()) return
+
+  const trimmedName = editCollectionName.value.trim()
+
+  if (!trimmedName) {
+    editErrorMessage.value = 'Please enter a collection name.'
+    return
+  }
+
+  if (editingCollectionId.value === null) return
+
+  collectionStore.updateCollection(
+    editingCollectionId.value,
+    trimmedName,
+    editCollectionDescription.value,
+  )
+
+  closeEditModal()
+  successMessage.value = 'Collection updated successfully!'
+}
+
+// Delete collection
+function deleteCollection(id: number) {
+  if (!requireLogin()) return
+
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this collection?',
+  )
+
+  if (!confirmed) return
+
+  collectionStore.deleteCollection(id)
+
+  if (selectedCollectionId.value === id) {
+    selectedCollectionId.value = null
+  }
+
+  successMessage.value = 'Collection deleted successfully!'
 }
 </script>
 
 <template>
-  <div class="collections-page">
+  <main class="collections-page">
+    <p v-if="successMessage" class="collection-success" role="status">
+      {{ successMessage }}
+    </p>
 
-    <!-- COLLECTION DETAIL VIEW -->
-    <section v-if="selectedCollection" class="collection-detail">
+    <!-- Guest view -->
+    <section v-if="!authStore.currentUser" class="empty-collections guest-collections">
+      <div class="empty-collections-icon" aria-hidden="true">♡</div>
+      <span class="collections-eyebrow">YOUR PERSONAL COOKBOOK</span>
+      <h2>Sign in to Create Collections</h2>
+      <p>
+        Create your personal cookbook, organize your favorite recipes,
+        and keep everything in one place.
+      </p>
+      <RouterLink to="/login" class="create-collection-btn">
+        Sign In
+      </RouterLink>
+    </section>
 
+    <!-- Collection detail view -->
+    <section
+      v-else-if="selectedCollection"
+      class="collection-detail"
+    >
       <button
+        type="button"
         class="back-collections-btn"
         @click="selectedCollectionId = null"
       >
         ← Back to Collections
       </button>
 
-      <div class="collections-header">
+      <header class="collections-header detail-header">
         <div>
           <span class="collections-eyebrow">YOUR PERSONAL COOKBOOK</span>
           <h1>{{ selectedCollection.name }}</h1>
           <p>
-            {{ selectedCollection.description || 'Your personal recipe collection.' }}
+            {{
+              selectedCollection.description ||
+              'Your personal recipe collection.'
+            }}
           </p>
         </div>
-      </div>
+      </header>
 
       <div class="collections-section-heading">
         <h2>Saved Recipes</h2>
@@ -89,7 +216,7 @@ function removeRecipe(recipeId: number) {
       </div>
 
       <div v-if="savedRecipes.length === 0" class="empty-collections">
-        <div class="empty-collections-icon">♡</div>
+        <div class="empty-collections-icon" aria-hidden="true">♡</div>
         <h3>No recipes saved yet</h3>
         <p>Go to the home page and save some recipes to this collection.</p>
         <RouterLink to="/" class="back-collections-btn">
@@ -104,11 +231,13 @@ function removeRecipe(recipeId: number) {
           class="saved-recipe-card"
         >
           <RouterLink
-            :to="{ name: 'recipe-detail', params: { id: recipe.id } }"
+            :to="{
+              name: 'recipe-detail',
+              params: { id: recipe.id },
+            }"
             class="saved-recipe-link"
           >
-            <img :src="recipe.image" :alt="recipe.title" />
-
+            <img :src="resolveRecipeImage(recipe.image)" :alt="recipe.title" />
             <div class="saved-recipe-content">
               <span>{{ recipe.category }}</span>
               <h3>{{ recipe.title }}</h3>
@@ -117,6 +246,7 @@ function removeRecipe(recipeId: number) {
           </RouterLink>
 
           <button
+            type="button"
             class="remove-saved-recipe-btn"
             @click="removeRecipe(recipe.id)"
           >
@@ -126,9 +256,9 @@ function removeRecipe(recipeId: number) {
       </div>
     </section>
 
-    <!-- COLLECTION LIST VIEW -->
+    <!-- Collection list view -->
     <template v-else>
-      <section class="collections-header">
+      <header class="collections-header">
         <div>
           <span class="collections-eyebrow">YOUR PERSONAL COOKBOOK</span>
           <h1>My Collections</h1>
@@ -136,14 +266,20 @@ function removeRecipe(recipeId: number) {
         </div>
 
         <button
+          v-if="authStore.currentUser"
+          type="button"
           class="create-collection-btn"
           @click="showForm = !showForm"
         >
           + Create Collection
         </button>
-      </section>
+      </header>
 
-      <section v-if="showForm" class="collection-form">
+      <!-- Create collection form -->
+      <section
+        v-if="showForm && authStore.currentUser"
+        class="collection-form"
+      >
         <h2>Create a New Collection</h2>
 
         <form @submit.prevent="createCollection">
@@ -163,10 +299,12 @@ function removeRecipe(recipeId: number) {
           />
 
           <div class="collection-form-actions">
-            <button type="button" @click="showForm = false">
+            <button type="button" class="secondary-action" @click="showForm = false">
               Cancel
             </button>
-            <button type="submit">Save Collection</button>
+            <button type="submit" class="primary-action">
+              Save Collection
+            </button>
           </div>
         </form>
       </section>
@@ -181,12 +319,26 @@ function removeRecipe(recipeId: number) {
           v-if="collectionStore.collections.length === 0"
           class="empty-collections"
         >
-          <div class="empty-collections-icon">♡</div>
+          <div class="empty-collections-icon" aria-hidden="true">♡</div>
           <h3>No collections yet</h3>
           <p>Create your first collection to organize your favorite recipes.</p>
-          <button @click="showForm = true">
+
+          <button
+            v-if="authStore.currentUser"
+            type="button"
+            class="create-collection-btn"
+            @click="showForm = true"
+          >
             Create Your First Collection
           </button>
+
+          <RouterLink
+            v-else
+            to="/login"
+            class="create-collection-btn"
+          >
+            Sign In to Get Started
+          </RouterLink>
         </div>
 
         <div v-else class="collections-grid">
@@ -195,25 +347,36 @@ function removeRecipe(recipeId: number) {
             :key="collection.id"
             class="collection-card"
           >
-            <div class="collection-card-icon">♡</div>
+            <div class="collection-card-icon" aria-hidden="true">♡</div>
             <h3>{{ collection.name }}</h3>
-
             <p>
-              {{ collection.description || 'Your personal recipe collection.' }}
+              {{
+                collection.description ||
+                'Your personal recipe collection.'
+              }}
             </p>
-
-            <span>{{ collection.recipeIds.length }} saved recipes</span>
+            <span class="saved-count">
+              {{ collection.recipeIds.length }} saved recipes
+            </span>
 
             <button
+              type="button"
               class="view-collection-btn"
               @click="selectedCollectionId = collection.id"
             >
               View Collection →
             </button>
-
             <button
+              type="button"
+              class="edit-collection-btn"
+              @click="openEditModal(collection.id)"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
               class="delete-collection-btn"
-              @click="collectionStore.deleteCollection(collection.id)"
+              @click="deleteCollection(collection.id)"
             >
               Delete
             </button>
@@ -222,5 +385,69 @@ function removeRecipe(recipeId: number) {
       </section>
     </template>
 
-  </div>
+    <!-- Edit collection modal -->
+    <div
+      v-if="showEditModal && authStore.currentUser"
+      class="edit-collection-overlay"
+      @click.self="closeEditModal"
+    >
+      <section
+        class="edit-collection-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-collection-title"
+      >
+        <div class="edit-modal-heading">
+          <div>
+            <span class="collections-eyebrow">YOUR PERSONAL COOKBOOK</span>
+            <h2 id="edit-collection-title">Edit Collection</h2>
+            <p>Update your collection information.</p>
+          </div>
+
+          <button
+            type="button"
+            class="close-edit-modal"
+            aria-label="Close"
+            @click="closeEditModal"
+          >
+            ×
+          </button>
+        </div>
+
+        <form @submit.prevent="saveEditedCollection">
+          <label for="edit-collection-name">Collection Name</label>
+          <input
+            id="edit-collection-name"
+            v-model="editCollectionName"
+            placeholder="Enter collection name"
+            required
+          />
+
+          <label for="edit-collection-description">Description</label>
+          <textarea
+            id="edit-collection-description"
+            v-model="editCollectionDescription"
+            placeholder="Describe your collection"
+          />
+
+          <p v-if="editErrorMessage" class="collection-error" role="alert">
+            {{ editErrorMessage }}
+          </p>
+
+          <div class="edit-modal-actions">
+            <button
+              type="button"
+              class="cancel-edit-collection-btn"
+              @click="closeEditModal"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="save-edit-collection-btn">
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
 </template>

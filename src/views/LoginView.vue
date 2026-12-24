@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -31,64 +30,85 @@ function handleLogin() {
 
   successMessage.value = 'Login successful!'
 
-  router.push('/')
+  if (authStore.isAdmin) {
+    router.push('/admin')
+  } else {
+    router.push('/')
+  }
 }
 </script>
 
 <template>
-  <div class="login-page">
-    <div class="login-decoration"></div>
+  <main class="login-page">
+    <div class="login-decoration" aria-hidden="true"></div>
 
-    <div class="login-card">
+    <section class="login-card" aria-labelledby="login-title">
       <div class="login-food-image">
         <img
-        src="https://i.pinimg.com/1200x/8d/54/2a/8d542adb54c32191cedd748b8844beaf.jpg"
-        alt="Delicious grilled chicken"
+          src="https://i.pinimg.com/1200x/8d/54/2a/8d542adb54c32191cedd748b8844beaf.jpg"
+          alt="A delicious meal"
         />
+        <div class="auth-image-caption">
+          <span class="auth-image-kicker">WELCOME BACK</span>
+          <p>Good food is better when shared.</p>
+        </div>
       </div>
 
       <div class="login-content">
-        <h1>Login</h1>
+        <span class="auth-eyebrow">TASTEIT COMMUNITY</span>
+        <h1 id="login-title">Welcome back</h1>
+        <p class="login-subtitle">Sign in to continue exploring and sharing recipes.</p>
 
         <form @submit.prevent="handleLogin">
+          <label class="auth-field-label" for="login-email">Email address</label>
           <div class="login-input">
-            <span>✉</span>
-            <input v-model.trim="email" type="email"
-              placeholder="Email address" required />
+            <span class="input-icon" aria-hidden="true">✉</span>
+            <input
+              id="login-email"
+              v-model.trim="email"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
           </div>
 
+          <label class="auth-field-label" for="login-password">Password</label>
           <div class="login-input">
-            <span>♙</span>
-            <input v-model="password" type="password"
-              placeholder="Password" required />
+            <span class="input-icon" aria-hidden="true">⌑</span>
+            <input
+              id="login-password"
+              v-model="password"
+              type="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
           </div>
 
           <div class="login-options">
-            <label><input type="checkbox" /> Remember me</label>
+            <label class="remember-option">
+              <input type="checkbox" />
+              <span>Remember me</span>
+            </label>
             <a href="#" @click.prevent>Forgot password?</a>
           </div>
 
-          <p v-if="errorMessage" class="form-message error">
+          <p v-if="errorMessage" class="form-message error" role="alert">
             {{ errorMessage }}
           </p>
-          <p v-if="successMessage" class="form-message success">
+          <p v-if="successMessage" class="form-message success" role="status">
             {{ successMessage }}
           </p>
 
           <button type="submit" class="login-submit">Continue</button>
         </form>
 
-        <div class="login-divider">
-          <span>Or sign in with</span>
-        </div>
+        <div class="login-divider"><span>Or sign in with</span></div>
 
         <div class="social-login">
-          <button type="button" class="social-button">
-             Google
-          </button>
-          <button type="button" class="social-button">
-            Facebook
-          </button>
+          <button type="button" class="social-button">Google</button>
+          <button type="button" class="social-button">Facebook</button>
         </div>
 
         <p class="signup-prompt">
@@ -96,6 +116,6 @@ function handleLogin() {
           <RouterLink to="/register">Create an account</RouterLink>
         </p>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>

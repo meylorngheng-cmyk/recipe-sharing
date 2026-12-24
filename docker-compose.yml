@@ -1,0 +1,17 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: tasteit-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tasteit_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in root .env}
+      POSTGRES_DB: tasteit_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - tasteit_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  tasteit_postgres_data:

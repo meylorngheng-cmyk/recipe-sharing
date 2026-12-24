@@ -1,5 +1,7 @@
 
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '../stores/authStore'
+import AdminDashboardView from '../views/AdminDashboardView.vue'
 
 import HomeView from '../views/HomeView.vue'
 import RecipeDetailView from '../views/RecipeDetailView.vue'
@@ -9,7 +11,14 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import ProfileView from '../views/ProfileView.vue'
 import CollectionsView from '../views/CollectionsView.vue'
+import EditRecipeView from '../views/EditRecipeView.vue'
+import MyReviewsView from '../views/MyReviewsView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import MealPlannerView from '../views/MealPlannerView.vue'
+import SeasonalView from '../views/SeasonalView.vue'
+import CategoryManagementView from '../views/CategoryManagementView.vue'
+import RecipeManagementView from '../views/RecipeManagementView.vue'
+import UserManagementView from '../views/UserManagementView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -45,19 +54,77 @@ const router = createRouter({
       name: 'register',
       component: RegisterView,
     },
-    { path: '/profile',
-       name: 'profile', 
-       component: ProfileView
+    {
+      path: '/profile',
+      name: 'profile',
+      component: ProfileView,
     },
-    { path: '/collections',
-       name: 'collections', 
-       component: CollectionsView },
+    {
+      path: '/collections',
+      name: 'collections',
+      component: CollectionsView,
+    },
+    {
+      path: '/my-reviews',
+      name: 'my-reviews',
+      component: MyReviewsView,
+    },
+    {
+      path: '/plan',
+      name: 'meal-planner',
+      component: MealPlannerView,
+    },
+    {
+      path: '/recipes/:id/edit',
+      name: 'edit-recipe',
+      component: EditRecipeView,
+    },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: NotFoundView,
     },
+    {
+      path: '/seasonal',
+      name: 'seasonal',
+      component: SeasonalView,
+    },
+    {
+      path: '/admin',
+      name: 'admin-dashboard',
+      component: AdminDashboardView,
+      meta: { requiresAdmin: true },
+    },
+    {
+      path: '/admin/categories',
+      name: 'admin-categories',
+      component: CategoryManagementView,
+      meta: { requiresAdmin: true },
+    },
+    {
+      path: '/admin/recipes',
+      name: 'admin-recipes',
+      component: RecipeManagementView,
+      meta: { requiresAdmin: true },
+    },
+    {
+      path: '/admin/users',
+      name: 'admin-users',
+      component: UserManagementView,
+      meta: { requiresAdmin: true },
+    },
   ],
 })
 
+router.beforeEach((to) => {
+  const authStore = useAuthStore()
+
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    if (!authStore.isAuthenticated) {
+      return '/login'
+    }
+
+    return '/'
+  }
+})
 export default router
