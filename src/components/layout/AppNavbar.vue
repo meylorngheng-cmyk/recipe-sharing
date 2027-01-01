@@ -1,15 +1,18 @@
-
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { useAuthStore } from '../../stores/authStore'
 import '../../assets/styles/navbar.css'
 import tasteitLogo from '../../assets/images/logo.png'
 
 const authStore = useAuthStore()
 
+// Keep Navbar connected to reactive authentication state
+const { currentUser, isAuthenticated } = storeToRefs(authStore)
+
 const userInitial = computed(() => {
-  return authStore.currentUser?.name.charAt(0).toUpperCase() || 'U'
+  return currentUser.value?.name.charAt(0).toUpperCase() || 'U'
 })
 </script>
 
@@ -40,7 +43,9 @@ const userInitial = computed(() => {
 
     <!-- User actions -->
     <div class="nav-actions">
-      <template v-if="!authStore.isAuthenticated">
+
+      <!-- Logged out -->
+      <template v-if="!isAuthenticated">
         <RouterLink to="/login" class="login-button">
           Login
         </RouterLink>
@@ -50,16 +55,18 @@ const userInitial = computed(() => {
         </RouterLink>
       </template>
 
-      <RouterLink
-        v-else
-        to="/profile"
-        class="profile-avatar"
-        title="My Profile"
-        aria-label="Go to my profile"
-      >
-        {{ userInitial }}
-      </RouterLink>
-    </div>
+      <!-- Logged in -->
+      <template v-else>
+        <RouterLink
+          to="/profile"
+          class="profile-avatar"
+          title="My Profile"
+          aria-label="Go to my profile"
+        >
+          {{ userInitial }}
+        </RouterLink>
+      </template>
 
+    </div>
   </header>
 </template>

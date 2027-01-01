@@ -116,15 +116,62 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
+
+router.beforeEach(async (to) => {
   const authStore = useAuthStore()
 
-  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+  // Restore the user from the backend if a token exists.
+  if (authStore.accessToken && !authStore.currentUser) {
+    const restored = await authStore.fetchProfile()
+
+    if (!restored) {
+      return {
+        name: 'login',
+        query: { redirect: to.fullPath },
+      }
+    }
+  }
+
+  const requiresAuth = [
+    'profile',
+    'my-recipes',
+    'add-recipe',
+    'collections',
+    'my-reviews',
+    'meal-planner',
+    'edit-recipe',
+  ].includes(String(to.name))
+
+  if (requiresAuth && !authStore.isAuthenticated) {
+    return {
+      name: 'login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  // Protect all admin pages.
+  if (to.meta.requiresAdmin) {
     if (!authStore.isAuthenticated) {
-      return '/login'
+      return {
+        name: 'login',
+        query: { redirect: to.fullPath },
+      }
     }
 
+    if (!authStore.isAdmin) {
+      return '/'
+    }
+  }
+
+  // Redirect authenticated users away from login/register.
+  if (
+    authStore.isAuthenticated &&
+    (to.name === 'login' || to.name === 'register')
+  ) {
     return '/'
   }
+
+  return true
 })
+
 export default router

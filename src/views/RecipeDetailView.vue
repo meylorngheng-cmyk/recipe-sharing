@@ -20,6 +20,7 @@ const selectedRating = ref(0)
 const comment = ref('')
 const reviewMessage = ref('')
 const reviewSuccess = ref(false)
+const submittingReview = ref(false)
 
 const recipeReviews = computed(() => {
   if (!recipe.value) return []
@@ -36,19 +37,36 @@ const hasReviewed = computed(() => {
   return reviewStore.hasUserReviewed(recipe.value.id)
 })
 
+// Load recipe and reviews from backend
 onMounted(async () => {
+  const id = Number(route.params.id)
+
+  // Step 1: Load the recipe
   try {
-    const id = Number(route.params.id)
     recipe.value = await getRecipeById(id)
-  } catch {
+  } catch (error) {
+    console.error('Failed to load recipe:', error)
     recipe.value = undefined
-  } finally {
     loading.value = false
+    return
   }
+
+  // Step 2: Load reviews separately
+  if (recipe.value) {
+    try {
+      await reviewStore.fetchReviewsByRecipe(id)
+    } catch (error) {
+      console.error('Failed to load reviews:', error)
+    }
+  }
+
+  loading.value = false
 })
 
-function submitReview() {
-  if (!recipe.value) return
+
+// Submit review
+async function submitReview() {
+  if (!recipe.value || submittingReview.value) return
 
   if (!authStore.isAuthenticated) {
     reviewSuccess.value = false
@@ -68,27 +86,48 @@ function submitReview() {
     return
   }
 
-  const success = reviewStore.addReview(
-    recipe.value.id,
-    selectedRating.value,
-    comment.value,
-  )
+  submittingReview.value = true
 
-  if (success) {
+  try {
+    await reviewStore.addReview(
+      recipe.value.id,
+      selectedRating.value,
+      comment.value,
+    )
+
     reviewSuccess.value = true
     reviewMessage.value = 'Your review has been submitted!'
+
     selectedRating.value = 0
     comment.value = ''
-  } else {
+  } catch (error) {
     reviewSuccess.value = false
-    reviewMessage.value = 'You have already reviewed this recipe.'
+    reviewMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Failed to submit your review.'
+  } finally {
+    submittingReview.value = false
   }
 }
 
-function deleteMyReview(reviewId: number) {
-  reviewStore.deleteReview(reviewId)
+// Delete your own review
+async function deleteMyReview(reviewId: number) {
+  try {
+    await reviewStore.deleteReview(reviewId)
+
+    reviewSuccess.value = true
+    reviewMessage.value = 'Your review has been deleted.'
+  } catch (error) {
+    reviewSuccess.value = false
+    reviewMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Failed to delete your review.'
+  }
 }
 
+// Format review date
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString()
 }
@@ -255,6 +294,7 @@ function formatDate(date: string) {
                 :class="{ active: star <= Math.round(averageRating) }"
               >★</span>
             </div>
+
             <p>
               Based on {{ recipeReviews.length }}
               {{ recipeReviews.length === 1 ? 'review' : 'reviews' }}
@@ -302,8 +342,12 @@ function formatDate(date: string) {
               rows="4"
             ></textarea>
 
-            <button type="submit" class="submit-review-button">
-              Submit Review
+            <button
+              type="submit"
+              class="submit-review-button"
+              :disabled="submittingReview"
+            >
+              {{ submittingReview ? 'Submitting...' : 'Submit Review' }}
             </button>
           </form>
 
@@ -337,16 +381,16 @@ function formatDate(date: string) {
 
             <div class="review-header">
               <div class="review-user-avatar">
-                {{ review.userName.charAt(0).toUpperCase() }}
+                {{ (review.user?.name ?? 'A').charAt(0).toUpperCase() }}
               </div>
 
               <div class="review-user-info">
-                <strong>{{ review.userName }}</strong>
+                <strong>{{ review.user?.name ?? 'Anonymous' }}</strong>
                 <small>{{ formatDate(review.createdAt) }}</small>
               </div>
 
               <button
-                v-if="authStore.currentUser?.email === review.userEmail"
+                v-if="authStore.currentUser?.id === review.userId"
                 type="button"
                 class="delete-review-button"
                 @click="deleteMyReview(review.id)"

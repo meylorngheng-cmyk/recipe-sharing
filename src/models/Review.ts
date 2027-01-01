@@ -1,9 +1,15 @@
 export interface Review {
   id: number
+  userId: number
   recipeId: number
-  userEmail: string
-  userName: string
   rating: number
-  comment: string
+  comment: string | null
   createdAt: string
+  updatedAt?: string
+
+  user?: {
+    id: number
+    name: string
+    avatar: string | null
+  }
 }

@@ -12,16 +12,26 @@ enum UserRole {
   ADMIN
 }
 
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   name         String
   email        String   @unique
   passwordHash String
   role         UserRole @default(USER)
+  avatar       String?  @db.Text
   createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  updatedAt    DateTime @default(now()) @updatedAt
 
-  recipes      Recipe[]
+  recipes     Recipe[]
+  reviews     Review[]
+  collections Collection[]
+  mealPlans   MealPlan[]
 }
 
 model Recipe {
@@ -30,24 +40,84 @@ model Recipe {
   categoryId      Int
   title           String
   description     String
+  image           String?  @db.Text
   ingredients     Json
   instructions    String
   preparationTime Int
   cookingTime     Int
   isPublished     Boolean  @default(false)
   createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  updatedAt       DateTime @default(now()) @updatedAt
 
-  user            User     @relation(fields: [userId], references: [id])
-  category        Category @relation(fields: [categoryId], references: [id])
+  user        User               @relation(fields: [userId], references: [id])
+  category    Category           @relation(fields: [categoryId], references: [id])
+  reviews     Review[]
+  collections CollectionRecipe[]
+  mealPlans   MealPlan[]
 }
 
 model Category {
   id          Int      @id @default(autoincrement())
   name        String   @unique
   description String?
+  image       String?
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
+  updatedAt   DateTime @default(now()) @updatedAt
   recipes     Recipe[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  recipeId  Int
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+}
+
+model Collection {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipes CollectionRecipe[]
+
+  @@unique([userId, name])
+}
+
+model CollectionRecipe {
+  id           Int      @id @default(autoincrement())
+  collectionId Int
+  recipeId     Int
+  createdAt    DateTime @default(now())
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, recipeId])
+}
+
+model MealPlan {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  recipeId  Int
+  date      DateTime
+  mealType  MealType
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId, date, mealType])
 }

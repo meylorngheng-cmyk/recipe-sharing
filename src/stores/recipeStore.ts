@@ -1,7 +1,9 @@
-
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+
 import type { Recipe } from '../models/Recipe'
+import type { CreateRecipePayload } from '../api/recipes'
+
 import { useAuthStore } from './authStore'
 
 import {
@@ -43,7 +45,7 @@ export const useRecipeStore = defineStore('recipe', () => {
     })
   })
 
-  // Check whether the current user owns the recipe
+  // Check recipe ownership
   function ownsRecipe(id: number): boolean {
     const user = authStore.currentUser
 
@@ -63,11 +65,7 @@ export const useRecipeStore = defineStore('recipe', () => {
     error.value = null
 
     try {
-      const [data] = await Promise.all([
-        getAllRecipes(),
-        new Promise(resolve => setTimeout(resolve, 600)),
-      ])
-
+      const data = await getAllRecipes()
       recipes.value = data
     } catch (err) {
       console.error('Failed to fetch recipes:', err)
@@ -78,22 +76,20 @@ export const useRecipeStore = defineStore('recipe', () => {
   }
 
   // Create recipe
-  async function addRecipe(recipe: Omit<Recipe, 'id'>) {
+  async function addRecipe(recipe: CreateRecipePayload) {
     const user = authStore.currentUser
+    const token = authStore.accessToken
 
-    if (!user) {
+    if (!user || !token) {
       throw new Error('Please log in before creating a recipe.')
     }
 
-    const newRecipeData = {
-      ...recipe,
-      author: user.name,
+    const newRecipe = await createRecipe(recipe, token)
+
+    recipes.value.unshift({
+      ...newRecipe,
       authorEmail: user.email,
-    }
-
-    const newRecipe = await createRecipe(newRecipeData)
-
-    recipes.value.unshift(newRecipe)
+    })
 
     return newRecipe
   }
@@ -103,11 +99,14 @@ export const useRecipeStore = defineStore('recipe', () => {
     id: number,
     updatedData: Partial<Recipe>,
   ) {
+    if (!authStore.isAuthenticated || !authStore.accessToken) {
+      throw new Error('Please log in before editing a recipe.')
+    }
+
     if (!ownsRecipe(id)) {
       throw new Error('You are not allowed to edit this recipe.')
     }
 
-    // Do not allow ownership information to be changed
     const {
       author: _author,
       authorEmail: _authorEmail,
@@ -115,7 +114,11 @@ export const useRecipeStore = defineStore('recipe', () => {
       ...safeData
     } = updatedData
 
-    const updatedRecipe = await updateRecipeById(id, safeData)
+    const updatedRecipe = await updateRecipeById(
+      id,
+      safeData,
+      authStore.accessToken,
+    )
 
     const index = recipes.value.findIndex(
       recipe => recipe.id === id,
@@ -133,11 +136,10 @@ export const useRecipeStore = defineStore('recipe', () => {
     id: number,
     updatedData: Partial<Recipe>,
   ) {
-    if (!authStore.isAdmin) {
+    if (!authStore.isAdmin || !authStore.accessToken) {
       throw new Error('Only administrators can edit recipes.')
     }
 
-    // Do not allow ownership information to be changed
     const {
       author: _author,
       authorEmail: _authorEmail,
@@ -145,7 +147,11 @@ export const useRecipeStore = defineStore('recipe', () => {
       ...safeData
     } = updatedData
 
-    const updatedRecipe = await updateRecipeById(id, safeData)
+    const updatedRecipe = await updateRecipeById(
+      id,
+      safeData,
+      authStore.accessToken,
+    )
 
     const index = recipes.value.findIndex(
       recipe => recipe.id === id,
@@ -160,24 +166,32 @@ export const useRecipeStore = defineStore('recipe', () => {
 
   // Delete own recipe
   async function deleteRecipe(id: number) {
-    if (!ownsRecipe(id)) {
-      throw new Error('You are not allowed to delete this recipe.')
-    }
-
-    await deleteRecipeById(id)
-
-    recipes.value = recipes.value.filter(
-      recipe => recipe.id !== id,
-    )
+  if (!authStore.isAuthenticated || !authStore.accessToken) {
+    throw new Error('Please log in before deleting a recipe.')
   }
 
+  if (!ownsRecipe(id)) {
+    throw new Error('You are not allowed to delete this recipe.')
+  }
+
+  await deleteRecipeById(id, authStore.accessToken)
+
+  recipes.value = recipes.value.filter(
+    recipe => recipe.id !== id,
+  )
+} 
   // Admin delete recipe
   async function adminDeleteRecipe(id: number) {
-    if (!authStore.isAdmin) {
-      throw new Error('Only administrators can delete recipes.')
+    if (!authStore.isAdmin || !authStore.accessToken) {
+      throw new Error(
+        'Only logged-in administrators can delete recipes.',
+      )
     }
 
-    await deleteRecipeById(id)
+    await deleteRecipeById(
+      id,
+      authStore.accessToken,
+    )
 
     recipes.value = recipes.value.filter(
       recipe => recipe.id !== id,

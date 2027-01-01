@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import '../assets/styles/login.css'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 
 const email = ref('')
@@ -12,7 +13,7 @@ const password = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
 
-function handleLogin() {
+async function handleLogin() {
   errorMessage.value = ''
   successMessage.value = ''
 
@@ -21,19 +22,32 @@ function handleLogin() {
     return
   }
 
-  const loggedIn = authStore.login(email.value.trim(), password.value)
+  try {
+    const loggedIn = await authStore.login(
+      email.value.trim(),
+      password.value,
+    )
 
-  if (!loggedIn) {
-    errorMessage.value = 'Incorrect email or password.'
-    return
-  }
+    if (!loggedIn) {
+      errorMessage.value = 'Incorrect email or password.'
+      return
+    }
 
-  successMessage.value = 'Login successful!'
+    successMessage.value = 'Login successful!'
 
-  if (authStore.isAdmin) {
-    router.push('/admin')
-  } else {
-    router.push('/')
+    // Redirect to the page the user originally requested
+    const redirect = route.query.redirect
+
+    if (authStore.isAdmin) {
+      await router.push('/admin')
+    } else if (typeof redirect === 'string') {
+      await router.push(redirect)
+    } else {
+      await router.push('/')
+    }
+  } catch (error) {
+    console.error('Login error:', error)
+    errorMessage.value = 'Unable to log in. Please try again.'
   }
 }
 </script>
@@ -56,11 +70,18 @@ function handleLogin() {
 
       <div class="login-content">
         <span class="auth-eyebrow">TASTEIT COMMUNITY</span>
+
         <h1 id="login-title">Welcome back</h1>
-        <p class="login-subtitle">Sign in to continue exploring and sharing recipes.</p>
+
+        <p class="login-subtitle">
+          Sign in to continue exploring and sharing recipes.
+        </p>
 
         <form @submit.prevent="handleLogin">
-          <label class="auth-field-label" for="login-email">Email address</label>
+          <label class="auth-field-label" for="login-email">
+            Email address
+          </label>
+
           <div class="login-input">
             <span class="input-icon" aria-hidden="true">✉</span>
             <input
@@ -73,7 +94,10 @@ function handleLogin() {
             />
           </div>
 
-          <label class="auth-field-label" for="login-password">Password</label>
+          <label class="auth-field-label" for="login-password">
+            Password
+          </label>
+
           <div class="login-input">
             <span class="input-icon" aria-hidden="true">⌑</span>
             <input
@@ -91,29 +115,52 @@ function handleLogin() {
               <input type="checkbox" />
               <span>Remember me</span>
             </label>
-            <a href="#" @click.prevent>Forgot password?</a>
+
+            <a href="#" @click.prevent>
+              Forgot password?
+            </a>
           </div>
 
-          <p v-if="errorMessage" class="form-message error" role="alert">
+          <p
+            v-if="errorMessage"
+            class="form-message error"
+            role="alert"
+          >
             {{ errorMessage }}
           </p>
-          <p v-if="successMessage" class="form-message success" role="status">
+
+          <p
+            v-if="successMessage"
+            class="form-message success"
+            role="status"
+          >
             {{ successMessage }}
           </p>
 
-          <button type="submit" class="login-submit">Continue</button>
+          <button type="submit" class="login-submit">
+            Continue
+          </button>
         </form>
 
-        <div class="login-divider"><span>Or sign in with</span></div>
+        <div class="login-divider">
+          <span>Or sign in with</span>
+        </div>
 
         <div class="social-login">
-          <button type="button" class="social-button">Google</button>
-          <button type="button" class="social-button">Facebook</button>
+          <button type="button" class="social-button">
+            Google
+          </button>
+
+          <button type="button" class="social-button">
+            Facebook
+          </button>
         </div>
 
         <p class="signup-prompt">
           Don't have an account?
-          <RouterLink to="/register">Create an account</RouterLink>
+          <RouterLink to="/register">
+            Create an account
+          </RouterLink>
         </p>
       </div>
     </section>

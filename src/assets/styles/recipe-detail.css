@@ -362,15 +362,15 @@
 
 .average-stars,
 .review-stars {
-  color: color-mix(in srgb, var(--color-primary) 25%, var(--color-white));
-  font-size: 21px;
+  color: #d5d0c4;
+  font-size: 22px;
   letter-spacing: 3px;
 }
 
 .average-stars .active,
 .review-stars .active,
 .rating-input button.selected {
-  color: var(--color-primary);
+   color: #d9a441;
 }
 
 .average-rating-details p {
@@ -552,7 +552,14 @@
 }
 
 .review-stars {
-  margin-top: 14px;
+  margin: 8px 0 14px;
+  color: #d5d0c4;
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+
+.review-stars .active {
+  color: #d9a441;
 }
 
 .review-comment {

@@ -2,7 +2,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Category } from '../models/Category'
-import { useRecipeStore } from './recipeStore'
 
 import {
   getAllCategories,
@@ -12,8 +11,6 @@ import {
 } from '../services/categoryService'
 
 export const useCategoryStore = defineStore('category', () => {
-  const recipeStore = useRecipeStore()
-
   // State
   const categories = ref<Category[]>([])
   const loading = ref(false)
@@ -40,7 +37,7 @@ export const useCategoryStore = defineStore('category', () => {
   }
 
   // Add category
-  async function createCategory(name: string) {
+  async function createCategory(name: string, image?: string) {
     const trimmedName = name.trim()
 
     if (!trimmedName) {
@@ -55,7 +52,10 @@ export const useCategoryStore = defineStore('category', () => {
       throw new Error('This category already exists.')
     }
 
-    const newCategory = await addCategory({ name: trimmedName })
+    const newCategory = await addCategory({
+      name: trimmedName,
+      image,
+    })
 
     categories.value.push(newCategory)
 
@@ -63,7 +63,11 @@ export const useCategoryStore = defineStore('category', () => {
   }
 
   // Edit category
-  async function editCategory(id: number, name: string) {
+  async function editCategory(
+    id: number,
+    name: string,
+    image?: string,
+  ) {
     const trimmedName = name.trim()
 
     if (!trimmedName) {
@@ -88,21 +92,9 @@ export const useCategoryStore = defineStore('category', () => {
       throw new Error('This category already exists.')
     }
 
-    const oldName = existingCategory.name
-
-    // Prevent renaming a category currently used by recipes.
-    const isUsed = recipeStore.recipes.some(
-      recipe => recipe.category.toLowerCase() === oldName.toLowerCase(),
-    )
-
-    if (isUsed) {
-      throw new Error(
-        'This category is currently used by recipes. Reassign those recipes before renaming it.',
-      )
-    }
-
     const updatedCategory = await updateCategoryById(id, {
       name: trimmedName,
+      image: image ?? existingCategory.image,
     })
 
     const index = categories.value.findIndex(
@@ -124,17 +116,6 @@ export const useCategoryStore = defineStore('category', () => {
 
     if (!category) {
       throw new Error('Category not found.')
-    }
-
-    const isUsed = recipeStore.recipes.some(
-      recipe =>
-        recipe.category.toLowerCase() === category.name.toLowerCase(),
-    )
-
-    if (isUsed) {
-      throw new Error(
-        'You cannot delete this category because recipes are using it.',
-      )
     }
 
     await deleteCategoryById(id)

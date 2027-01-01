@@ -1,20 +1,85 @@
+
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import { http } from '../api/http'
 import '../assets/styles/user-management.css'
+
+type UserRole = 'user' | 'admin'
+
+interface BackendUser {
+  id: number
+  name: string
+  email: string
+  role: 'USER' | 'ADMIN'
+  avatar: string | null
+  createdAt: string
+}
+
+interface UsersResponse {
+  message: string
+  users: BackendUser[]
+}
+
+interface User {
+  id: number
+  name: string
+  email: string
+  role: UserRole
+  avatar?: string
+}
 
 const authStore = useAuthStore()
 
-const totalUsers = computed(() => authStore.users.length)
+const users = ref<User[]>([])
+const loading = ref(true)
+const errorMessage = ref('')
+
+const totalUsers = computed(() => users.value.length)
 
 const regularUsers = computed(
-  () => authStore.users.filter(user => user.role === 'user').length,
+  () => users.value.filter(user => user.role === 'user').length,
 )
 
 const adminUsers = computed(
-  () => authStore.users.filter(user => user.role === 'admin').length,
+  () => users.value.filter(user => user.role === 'admin').length,
 )
+
+async function fetchUsers() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    if (!authStore.accessToken) {
+      throw new Error('Please log in before accessing user management.')
+    }
+
+    const response = await http<UsersResponse>('/auth/users', {
+      headers: {
+        Authorization: `Bearer ${authStore.accessToken}`,
+      },
+    })
+
+    users.value = response.users.map(user => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role === 'ADMIN' ? 'admin' : 'user',
+      avatar: user.avatar ?? undefined,
+    }))
+  } catch (error) {
+    console.error('Failed to fetch users:', error)
+    errorMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to load registered users.'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(fetchUsers)
 </script>
 
 <template>
@@ -42,6 +107,10 @@ const adminUsers = computed(
           Back to Dashboard
         </RouterLink>
       </section>
+
+      <p v-if="errorMessage" class="form-message error" role="alert">
+        {{ errorMessage }}
+      </p>
 
       <section class="user-statistics">
         <article class="user-stat-card user-stat-featured">
@@ -72,7 +141,9 @@ const adminUsers = computed(
           <span>{{ totalUsers }} accounts</span>
         </div>
 
-        <div v-if="authStore.users.length" class="user-table-wrapper">
+        <p v-if="loading">Loading registered users...</p>
+
+        <div v-else-if="users.length" class="user-table-wrapper">
           <table class="user-table">
             <thead>
               <tr>
@@ -83,7 +154,7 @@ const adminUsers = computed(
             </thead>
 
             <tbody>
-              <tr v-for="user in authStore.users" :key="user.email">
+              <tr v-for="user in users" :key="user.id">
                 <td>
                   <div class="user-name-cell">
                     <img
@@ -115,7 +186,7 @@ const adminUsers = computed(
           </table>
         </div>
 
-        <div v-else class="empty-users">
+        <div v-else-if="!loading && !errorMessage" class="empty-users">
           <h3>No registered users yet</h3>
           <p>New accounts will appear here after registration.</p>
         </div>

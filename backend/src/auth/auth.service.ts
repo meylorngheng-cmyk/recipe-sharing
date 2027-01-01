@@ -79,6 +79,7 @@ async getProfile(userId: number) {
       name: true,
       email: true,
       role: true,
+      avatar: true,
       createdAt: true,
     },
   });
@@ -131,4 +132,61 @@ async getProfile(userId: number) {
       },
     };
   }
+
+async updateProfile(
+  userId: number,
+  updateData: { name?: string; avatar?: string | null },
+) {
+  const user = await this.prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!user) {
+    throw new NotFoundException('User not found.');
+  }
+
+  const data: { name?: string; avatar?: string | null } = {};
+
+  if (updateData.name !== undefined) {
+    const trimmedName = updateData.name.trim();
+
+    if (!trimmedName) {
+      throw new BadRequestException('Name cannot be empty.');
+    }
+
+    data.name = trimmedName;
+  }
+
+  if (updateData.avatar !== undefined) {
+    data.avatar = updateData.avatar;
+  }
+
+  return this.prisma.user.update({
+    where: { id: userId },
+    data,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      avatar: true,
+      createdAt: true,
+    },
+  });
+}
+async getAllUsers() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      avatar: true,
+      createdAt: true,
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
 }

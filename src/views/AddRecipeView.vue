@@ -1,50 +1,51 @@
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useRecipeStore } from '../stores/recipeStore'
-import type { Recipe } from '../models/Recipe'
+import { http } from '../api/http'
 import '../assets/styles/add-recipe.css'
 import { getRecipeImage } from '../data/images'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const recipeStore = useRecipeStore()
+
 const selectedImage = ref<File | null>(null)
 const imagePreview = ref('')
 
 // Form fields
 const title = ref('')
 const description = ref('')
+
 interface Category {
   id: number
   name: string
 }
 
 const categories = ref<Category[]>([])
-const category = ref('')
+const category = ref<number | ''>('')
 const categoryLoading = ref(false)
 const categoryError = ref('')
 
-// Load categories from JSON Server
+const preparationTime = ref(10)
+const cookingTime = ref(20)
+const ingredients = ref('')
+const instructions = ref('')
+
+// Load categories from NestJS
 async function fetchCategories() {
   categoryLoading.value = true
   categoryError.value = ''
 
   try {
-    const response = await fetch('http://localhost:3000/categories')
-
-    if (!response.ok) {
-      throw new Error('Failed to load categories.')
-    }
-
-    categories.value = await response.json()
+    categories.value = await http<Category[]>('/recipes/categories')
 
     if (categories.value.length === 0) {
-      categoryError.value = 'No categories available. Please contact the administrator.'
+      categoryError.value =
+        'No categories available. Please contact the administrator.'
     }
-
   } catch (error) {
     console.error('Failed to fetch categories:', error)
     categoryError.value = 'Unable to load categories. Please try again.'
@@ -53,14 +54,7 @@ async function fetchCategories() {
   }
 }
 
-onMounted(() => {
-  fetchCategories()
-})
-
-const preparationTime = ref(10)
-const cookingTime = ref(20)
-const ingredients = ref('')
-const instructions = ref('')
+onMounted(fetchCategories)
 
 // Validation errors
 const errors = reactive({
@@ -73,7 +67,7 @@ const errors = reactive({
   general: '',
 })
 
-// Validate form fields
+// Validate form
 function validateForm(): boolean {
   errors.title = ''
   errors.description = ''
@@ -91,11 +85,17 @@ function validateForm(): boolean {
     errors.description = 'Description is required.'
   }
 
-  if (!Number.isFinite(preparationTime.value) || preparationTime.value < 0) {
+  if (
+    !Number.isFinite(preparationTime.value) ||
+    preparationTime.value < 0
+  ) {
     errors.preparationTime = 'Enter a valid preparation time.'
   }
 
-  if (!Number.isFinite(cookingTime.value) || cookingTime.value < 0) {
+  if (
+    !Number.isFinite(cookingTime.value) ||
+    cookingTime.value < 0
+  ) {
     errors.cookingTime = 'Enter a valid cooking time.'
   }
 
@@ -110,6 +110,7 @@ function validateForm(): boolean {
   return !Object.values(errors).some(message => message !== '')
 }
 
+// Handle image selection
 function handleImageChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -118,19 +119,27 @@ function handleImageChange(event: Event) {
 
   if (!file.type.startsWith('image/')) {
     errors.general = 'Please select an image file.'
+    input.value = ''
     return
   }
 
   if (file.size > 5 * 1024 * 1024) {
     errors.general = 'Image size must be less than 5 MB.'
+    input.value = ''
     return
   }
 
   selectedImage.value = file
+
+  if (imagePreview.value) {
+    URL.revokeObjectURL(imagePreview.value)
+  }
+
   imagePreview.value = URL.createObjectURL(file)
   errors.general = ''
 }
 
+// Convert image file into Base64
 function convertImageToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -139,23 +148,33 @@ function convertImageToBase64(file: File): Promise<string> {
       if (typeof reader.result === 'string') {
         resolve(reader.result)
       } else {
-        reject(new Error('Unable to read image.'))
+        reject(new Error('Unable to convert image.'))
       }
     }
 
-    reader.onerror = () => reject(new Error('Unable to read image.'))
+    reader.onerror = () => {
+      reject(new Error('Failed to read image file.'))
+    }
 
     reader.readAsDataURL(file)
   })
 }
 
+// Release preview URL
+onUnmounted(() => {
+  if (imagePreview.value) {
+    URL.revokeObjectURL(imagePreview.value)
+  }
+})
+
+// Publish recipe
 async function handleAddRecipe() {
   if (!validateForm()) return
 
-  if (!category.value) {
-  errors.general = 'Please select a recipe category.'
-  return
-}
+  if (category.value === '') {
+    errors.general = 'Please select a recipe category.'
+    return
+  }
 
   if (!authStore.currentUser) {
     errors.general = 'Please log in before adding a recipe.'
@@ -163,37 +182,39 @@ async function handleAddRecipe() {
   }
 
   try {
+    // Convert selected image to Base64
     const image = selectedImage.value
       ? await convertImageToBase64(selectedImage.value)
-      : 'tofu-salad.jpg'
-      const newRecipe: Omit<Recipe, 'id'> = {
-        title: title.value.trim(),
-        description: description.value.trim(),
-        image,
-        category: category.value,
-        ingredients: ingredients.value
-          .split('\n')
-          .map(item => item.trim())
-          .filter(item => item.length > 0),
-        instructions: instructions.value
-          .split('\n')
-          .map(item => item.trim())
-          .filter(item => item.length > 0),
-        preparationTime: preparationTime.value,
-        cookingTime: cookingTime.value,
-        author: authStore.currentUser.name,
-        authorEmail: authStore.currentUser.email,
-      }
+      : ''
 
+    const newRecipe = {
+      title: title.value.trim(),
+      description: description.value.trim(),
+      categoryId: category.value,
+      image,
+
+      ingredients: ingredients.value
+        .split('\n')
+        .map(item => item.trim())
+        .filter(item => item.length > 0),
+
+      instructions: instructions.value
+        .split('\n')
+        .map(item => item.trim())
+        .filter(item => item.length > 0),
+
+      preparationTime: preparationTime.value,
+      cookingTime: cookingTime.value,
+    }
 
     await recipeStore.addRecipe(newRecipe)
+
     await router.push('/my-recipes')
   } catch (error) {
     console.error('Failed to publish recipe:', error)
     errors.general = 'Unable to publish your recipe. Please try again.'
   }
 }
-
 </script>
 
 <template>
@@ -285,11 +306,13 @@ async function handleAddRecipe() {
         <!-- Recipe Title -->
         <label>
           Recipe Title
+
           <input
             v-model="title"
             type="text"
             placeholder="Enter recipe title"
           />
+
           <p v-if="errors.title" class="error-message">
             {{ errors.title }}
           </p>
@@ -298,47 +321,53 @@ async function handleAddRecipe() {
         <!-- Description -->
         <label>
           Description
+
           <textarea
             v-model="description"
             placeholder="Describe your recipe"
           />
+
           <p v-if="errors.description" class="error-message">
             {{ errors.description }}
           </p>
         </label>
 
-  <!-- Recipe Image Upload -->
-  <div class="recipe-image-field">
-    <label class="recipe-image-label">Recipe Picture</label>
+        <!-- Recipe Image Upload -->
+        <div class="recipe-image-field">
+          <label class="recipe-image-label">Recipe Picture</label>
 
-    <label for="recipe-image" class="image-upload-box">
-      <template v-if="!imagePreview">
-        <div class="upload-icon">📷</div>
-        <h3>Upload your food picture</h3>
-        <p>Click here to choose an image from your device</p>
-        <span class="upload-hint">PNG, JPG or WEBP · Maximum 5 MB</span>
-      </template>
+          <label for="recipe-image" class="image-upload-box">
+            <template v-if="!imagePreview">
+              <div class="upload-icon">📷</div>
+              <h3>Upload your food picture</h3>
+              <p>Click here to choose an image from your device</p>
+              <span class="upload-hint">
+                PNG, JPG or WEBP · Maximum 5 MB
+              </span>
+            </template>
 
-      <template v-else>
-        <div class="upload-success">
-          <span>✓ Picture selected</span>
-          <span class="change-image-text">Click to change picture</span>
+            <template v-else>
+              <div class="upload-success">
+                <span>✓ Picture selected</span>
+                <span class="change-image-text">
+                  Click to change picture
+                </span>
+              </div>
+            </template>
+
+            <input
+              id="recipe-image"
+              class="hidden-image-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              @change="handleImageChange"
+            />
+          </label>
+
+          <div v-if="imagePreview" class="image-preview">
+            <img :src="imagePreview" alt="Recipe preview" />
+          </div>
         </div>
-      </template>
-
-      <input
-        id="recipe-image"
-        class="hidden-image-input"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        @change="handleImageChange"
-      />
-    </label>
-
-    <div v-if="imagePreview" class="image-preview">
-      <img :src="imagePreview" alt="Recipe preview" />
-    </div>
-  </div>
 
         <!-- Category -->
         <label>
@@ -350,13 +379,17 @@ async function handleAddRecipe() {
             required
           >
             <option value="" disabled>
-              {{ categoryLoading ? 'Loading categories...' : 'Select a category' }}
+              {{
+                categoryLoading
+                  ? 'Loading categories...'
+                  : 'Select a category'
+              }}
             </option>
 
             <option
               v-for="item in categories"
               :key="item.id"
-              :value="item.name"
+              :value="item.id"
             >
               {{ item.name }}
             </option>
@@ -372,11 +405,13 @@ async function handleAddRecipe() {
 
           <label>
             Preparation Time (minutes)
+
             <input
               v-model.number="preparationTime"
               type="number"
               min="0"
             />
+
             <p v-if="errors.preparationTime" class="error-message">
               {{ errors.preparationTime }}
             </p>
@@ -384,11 +419,13 @@ async function handleAddRecipe() {
 
           <label>
             Cooking Time (minutes)
+
             <input
               v-model.number="cookingTime"
               type="number"
               min="0"
             />
+
             <p v-if="errors.cookingTime" class="error-message">
               {{ errors.cookingTime }}
             </p>
@@ -399,10 +436,12 @@ async function handleAddRecipe() {
         <!-- Ingredients -->
         <label>
           Ingredients
+
           <textarea
             v-model="ingredients"
             placeholder="Write one ingredient per line"
           />
+
           <p v-if="errors.ingredients" class="error-message">
             {{ errors.ingredients }}
           </p>
@@ -411,10 +450,12 @@ async function handleAddRecipe() {
         <!-- Instructions -->
         <label>
           Instructions
+
           <textarea
             v-model="instructions"
             placeholder="Write one step per line"
           />
+
           <p v-if="errors.instructions" class="error-message">
             {{ errors.instructions }}
           </p>

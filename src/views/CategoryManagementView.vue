@@ -1,18 +1,39 @@
+
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed, onUnmounted } from 'vue'
 import { useCategoryStore } from '../stores/categoryStore'
 import { useRecipeStore } from '../stores/recipeStore'
+import { uploadCategoryImage } from '../api/categories'
 import { RouterLink } from 'vue-router'
 import '../assets/styles/category-management.css'
 
 const categoryStore = useCategoryStore()
 const recipeStore = useRecipeStore()
 
+const API_BASE_URL = 'http://localhost:3001'
+
 const newCategoryName = ref('')
+const newCategoryFile = ref<File | null>(null)
+const newCategoryPreview = ref('')
+
 const editingId = ref<number | null>(null)
 const editingName = ref('')
+const editingFile = ref<File | null>(null)
+const editingPreview = ref('')
+const editingImage = ref('')
+
 const errorMessage = ref('')
 const successMessage = ref('')
+const saving = ref(false)
+
+const categoryImageUrl = (image?: string | null) => {
+  if (!image) return ''
+  return image.startsWith('http') ? image : `${API_BASE_URL}${image}`
+}
+
+const currentPreview = computed(() =>
+  editingPreview.value || categoryImageUrl(editingImage.value),
+)
 
 onMounted(async () => {
   await Promise.all([
@@ -21,43 +42,146 @@ onMounted(async () => {
   ])
 })
 
+onUnmounted(() => {
+  clearPreview(newCategoryPreview.value)
+  clearPreview(editingPreview.value)
+})
+
+function clearPreview(url: string) {
+  if (url.startsWith('blob:')) {
+    URL.revokeObjectURL(url)
+  }
+}
+
+function handleNewImageChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+
+  if (!file) return
+
+  if (!file.type.startsWith('image/')) {
+    errorMessage.value = 'Please select a valid image.'
+    input.value = ''
+    return
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    errorMessage.value = 'Image size must not exceed 5 MB.'
+    input.value = ''
+    return
+  }
+
+  clearPreview(newCategoryPreview.value)
+
+  newCategoryFile.value = file
+  newCategoryPreview.value = URL.createObjectURL(file)
+  errorMessage.value = ''
+}
+
+function handleEditingImageChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+
+  if (!file) return
+
+  if (!file.type.startsWith('image/')) {
+    errorMessage.value = 'Please select a valid image.'
+    input.value = ''
+    return
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    errorMessage.value = 'Image size must not exceed 5 MB.'
+    input.value = ''
+    return
+  }
+
+  clearPreview(editingPreview.value)
+
+  editingFile.value = file
+  editingPreview.value = URL.createObjectURL(file)
+  errorMessage.value = ''
+}
+
 async function handleAddCategory() {
   errorMessage.value = ''
   successMessage.value = ''
+  saving.value = true
 
   try {
-    await categoryStore.createCategory(newCategoryName.value)
+    let imagePath: string | undefined
+
+    if (newCategoryFile.value) {
+      const result = await uploadCategoryImage(newCategoryFile.value)
+      imagePath = result.image
+    }
+
+    await categoryStore.createCategory(
+      newCategoryName.value,
+      imagePath,
+    )
+
     newCategoryName.value = ''
+    newCategoryFile.value = null
+    clearPreview(newCategoryPreview.value)
+    newCategoryPreview.value = ''
+
     successMessage.value = 'Category added successfully!'
   } catch (error) {
     errorMessage.value =
       error instanceof Error ? error.message : 'Unable to add category.'
+  } finally {
+    saving.value = false
   }
 }
 
-function startEdit(id: number, name: string) {
+function startEdit(id: number, name: string, image?: string | null) {
   editingId.value = id
   editingName.value = name
+  editingImage.value = image || ''
+  editingFile.value = null
+  editingPreview.value = ''
+
   errorMessage.value = ''
   successMessage.value = ''
 }
 
 function cancelEdit() {
+  clearPreview(editingPreview.value)
+
   editingId.value = null
   editingName.value = ''
+  editingImage.value = ''
+  editingFile.value = null
+  editingPreview.value = ''
 }
 
 async function handleEditCategory(id: number) {
   errorMessage.value = ''
   successMessage.value = ''
+  saving.value = true
 
   try {
-    await categoryStore.editCategory(id, editingName.value)
+    let imagePath: string | undefined
+
+    if (editingFile.value) {
+      const result = await uploadCategoryImage(editingFile.value)
+      imagePath = result.image
+    }
+
+    await categoryStore.editCategory(
+      id,
+      editingName.value,
+      imagePath,
+    )
+
     cancelEdit()
     successMessage.value = 'Category updated successfully!'
   } catch (error) {
     errorMessage.value =
       error instanceof Error ? error.message : 'Unable to update category.'
+  } finally {
+    saving.value = false
   }
 }
 
@@ -115,10 +239,23 @@ async function handleDeleteCategory(id: number, name: string) {
           required
         />
 
-        <button type="submit" :disabled="categoryStore.loading">
-          Add Category
+        <label class="category-image-label">
+          Choose Image
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            @change="handleNewImageChange"
+          />
+        </label>
+
+        <button type="submit" :disabled="saving || categoryStore.loading">
+          {{ saving ? 'Saving...' : 'Add Category' }}
         </button>
       </form>
+
+      <div v-if="newCategoryPreview" class="category-image-preview">
+        <img :src="newCategoryPreview" alt="New category preview" />
+      </div>
 
       <p v-if="errorMessage" class="error-message">
         {{ errorMessage }}
@@ -136,7 +273,10 @@ async function handleDeleteCategory(id: number, name: string) {
         {{ categoryStore.error }}
       </div>
 
-      <div v-else-if="categoryStore.categories.length === 0" class="empty-categories">
+      <div
+        v-else-if="categoryStore.categories.length === 0"
+        class="empty-categories"
+      >
         No categories available yet. Add your first category above.
       </div>
 
@@ -154,18 +294,33 @@ async function handleDeleteCategory(id: number, name: string) {
               aria-label="Category name"
             />
 
+            <label class="category-image-label">
+              Replace Image
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                @change="handleEditingImageChange"
+              />
+            </label>
+
+            <div v-if="currentPreview" class="category-image-preview">
+              <img :src="currentPreview" alt="Category preview" />
+            </div>
+
             <div class="category-actions">
               <button
                 class="save-category-button"
                 type="button"
+                :disabled="saving"
                 @click="handleEditCategory(item.id)"
               >
-                Save
+                {{ saving ? 'Saving...' : 'Save' }}
               </button>
 
               <button
                 class="cancel-category-button"
                 type="button"
+                :disabled="saving"
                 @click="cancelEdit"
               >
                 Cancel
@@ -175,7 +330,14 @@ async function handleDeleteCategory(id: number, name: string) {
 
           <template v-else>
             <div class="category-card-heading">
-              <span class="category-symbol">✦</span>
+              <img
+                v-if="item.image"
+                :src="categoryImageUrl(item.image)"
+                :alt="item.name"
+                class="category-card-image"
+              />
+
+              <span v-else class="category-symbol">✦</span>
               <h3>{{ item.name }}</h3>
             </div>
 
@@ -183,7 +345,7 @@ async function handleDeleteCategory(id: number, name: string) {
               <button
                 class="edit-category-button"
                 type="button"
-                @click="startEdit(item.id, item.name)"
+                @click="startEdit(item.id, item.name, item.image)"
               >
                 Edit
               </button>

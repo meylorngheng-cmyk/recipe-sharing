@@ -49,3 +49,7 @@ playwright-report/
 backend/.agents/
 backend/.claude/
 backend/.windsurf/
+# Uploaded files
+
+# Uploaded files
+backend/uploads/

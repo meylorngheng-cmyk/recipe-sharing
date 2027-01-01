@@ -15,7 +15,7 @@ const agreeToTerms = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-function handleRegister() {
+async function handleRegister() {
   errorMessage.value = ''
   successMessage.value = ''
 
@@ -39,19 +39,38 @@ function handleRegister() {
     return
   }
 
-  const registered = authStore.register(
-    fullName.value.trim(),
-    email.value.trim(),
-    password.value,
-  )
+  try {
+    // Step 1: Create the account
+    await authStore.register(
+      fullName.value.trim(),
+      email.value.trim(),
+      password.value,
+    )
 
-  if (!registered) {
-    errorMessage.value = 'This email is already registered. Please log in.'
-    return
+    // Step 2: Automatically log in the new account
+    const loggedIn = await authStore.login(
+      email.value.trim(),
+      password.value,
+    )
+
+    if (!loggedIn) {
+      successMessage.value = 'Account created! Please log in.'
+      await router.push('/login')
+      return
+    }
+
+    // Step 3: Show success and open homepage
+    successMessage.value = 'Account created successfully!'
+
+    await router.push('/')
+  } catch (error) {
+    console.error('Registration failed:', error)
+
+    errorMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to create account. Please try again.'
   }
-
-  successMessage.value = 'Account created successfully!'
-  router.push('/')
 }
 </script>
 
@@ -74,10 +93,14 @@ function handleRegister() {
       <div class="register-content">
         <span class="auth-eyebrow">A PLACE FOR FOOD LOVERS</span>
         <h1 id="register-title">Create your account</h1>
-        <p class="register-subtitle">Join the Tasteit food community!</p>
+        <p class="register-subtitle">
+          Join the Tasteit food community!
+        </p>
 
         <form @submit.prevent="handleRegister">
-          <label class="auth-field-label" for="register-name">Full name</label>
+          <label class="auth-field-label" for="register-name">
+            Full name
+          </label>
           <div class="register-input">
             <span aria-hidden="true">♙</span>
             <input
@@ -90,7 +113,9 @@ function handleRegister() {
             />
           </div>
 
-          <label class="auth-field-label" for="register-email">Email address</label>
+          <label class="auth-field-label" for="register-email">
+            Email address
+          </label>
           <div class="register-input">
             <span aria-hidden="true">✉</span>
             <input
@@ -103,7 +128,9 @@ function handleRegister() {
             />
           </div>
 
-          <label class="auth-field-label" for="register-password">Password</label>
+          <label class="auth-field-label" for="register-password">
+            Password
+          </label>
           <div class="register-input">
             <span aria-hidden="true">⌑</span>
             <input
@@ -117,7 +144,12 @@ function handleRegister() {
             />
           </div>
 
-          <label class="auth-field-label" for="register-confirm-password">Confirm password</label>
+          <label
+            class="auth-field-label"
+            for="register-confirm-password"
+          >
+            Confirm password
+          </label>
           <div class="register-input">
             <span aria-hidden="true">⌑</span>
             <input
@@ -135,21 +167,38 @@ function handleRegister() {
             <span>I agree to the Terms and Conditions.</span>
           </label>
 
-          <p v-if="errorMessage" class="form-message error" role="alert">
+          <p
+            v-if="errorMessage"
+            class="form-message error"
+            role="alert"
+          >
             {{ errorMessage }}
           </p>
-          <p v-if="successMessage" class="form-message success" role="status">
+
+          <p
+            v-if="successMessage"
+            class="form-message success"
+            role="status"
+          >
             {{ successMessage }}
           </p>
 
-          <button type="submit" class="register-submit">Create account</button>
+          <button type="submit" class="register-submit">
+            Create account
+          </button>
         </form>
 
-        <div class="register-divider"><span>Or sign up with</span></div>
+        <div class="register-divider">
+          <span>Or sign up with</span>
+        </div>
 
         <div class="register-social">
-          <button type="button" class="social-button">Google</button>
-          <button type="button" class="social-button">Facebook</button>
+          <button type="button" class="social-button">
+            Google
+          </button>
+          <button type="button" class="social-button">
+            Facebook
+          </button>
         </div>
 
         <p class="login-prompt">

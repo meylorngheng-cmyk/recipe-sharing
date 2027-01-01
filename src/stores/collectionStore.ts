@@ -2,149 +2,177 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Collection } from '../models/Collection'
-import { useAuthStore } from './authStore'
-
-function loadCollections(): Collection[] {
-  try {
-    const saved = localStorage.getItem('tasteit_collections')
-    return saved ? (JSON.parse(saved) as Collection[]) : []
-  } catch {
-    return []
-  }
-}
+import {
+  getCollections,
+  getCollectionById,
+  createCollection as postCollection,
+  updateCollection as patchCollection,
+  deleteCollection as removeCollection,
+  addRecipeToCollection as postRecipeToCollection,
+  removeRecipeFromCollection as deleteRecipeFromCollection,
+} from '../api/collections'
 
 export const useCollectionStore = defineStore('collection', () => {
-  const authStore = useAuthStore()
+  const allCollections = ref<Collection[]>([])
+  const loading = ref(false)
+  const error = ref('')
 
-  // Load all collections from localStorage
-  const allCollections = ref<Collection[]>(loadCollections())
+  // Collections returned by the backend belong to the logged-in user
+  const collections = computed(() => allCollections.value)
 
-  // Show only collections belonging to the logged-in account
-  const collections = computed(() => {
-    const user = authStore.currentUser
+  // Fetch all collections
+  async function fetchCollections() {
+    loading.value = true
+    error.value = ''
 
-    if (!user) return []
-
-    return allCollections.value.filter(
-      collection =>
-        collection.ownerEmail?.toLowerCase() === user.email.toLowerCase(),
-    )
-  })
-
-  function saveToStorage() {
-    localStorage.setItem(
-      'tasteit_collections',
-      JSON.stringify(allCollections.value),
-    )
+    try {
+      allCollections.value = await getCollections()
+    } catch (err) {
+      error.value =
+        err instanceof Error
+          ? err.message
+          : 'Failed to load collections.'
+      throw err
+    } finally {
+      loading.value = false
+    }
   }
 
-  // Check collection ownership
+  // Fetch one collection
+  async function fetchCollectionById(id: number) {
+    const collection = await getCollectionById(id)
+
+    const index = allCollections.value.findIndex(
+      item => item.id === id,
+    )
+
+    if (index === -1) {
+      allCollections.value.push(collection)
+    } else {
+      allCollections.value[index] = collection
+    }
+
+    return collection
+  }
+
+  // Check whether collection belongs to current user's list
   function ownsCollection(id: number): boolean {
-    const user = authStore.currentUser
-
-    if (!user) return false
-
     return allCollections.value.some(
-      collection =>
-        collection.id === id &&
-        collection.ownerEmail?.toLowerCase() === user.email.toLowerCase(),
+      collection => collection.id === id,
     )
   }
 
   // Create collection
-  function createCollection(name: string, description: string) {
-    const user = authStore.currentUser
-    const trimmedName = name.trim()
-
-    if (!user || !trimmedName) return
-
-    const newCollection: Collection = {
-      id: Date.now(),
-      name: trimmedName,
-      description: description.trim(),
-      recipeIds: [],
-      createdAt: new Date().toISOString(),
-      ownerEmail: user.email,
+  async function createCollection(
+    name: string,
+    description: string,
+  ) {
+    if (!name.trim()) {
+      throw new Error('Collection name is required.')
     }
 
-    allCollections.value.push(newCollection)
-    saveToStorage()
-  }
-
-  // Delete collection
-  function deleteCollection(id: number) {
-    if (!ownsCollection(id)) return
-
-    allCollections.value = allCollections.value.filter(
-      collection => collection.id !== id,
+    const collection = await postCollection(
+      name.trim(),
+      description.trim(),
     )
 
-    saveToStorage()
-  }
+    allCollections.value.unshift(collection)
 
-  // Add recipe to collection
-  function addRecipeToCollection(collectionId: number, recipeId: number) {
-    if (!ownsCollection(collectionId)) return
-
-    const collection = allCollections.value.find(
-      item => item.id === collectionId,
-    )
-
-    if (!collection || collection.recipeIds.includes(recipeId)) return
-
-    collection.recipeIds.push(recipeId)
-    saveToStorage()
-  }
-
-  // Remove recipe from collection
-  function removeRecipeFromCollection(
-    collectionId: number,
-    recipeId: number,
-  ) {
-    if (!ownsCollection(collectionId)) return
-
-    const collection = allCollections.value.find(
-      item => item.id === collectionId,
-    )
-
-    if (!collection) return
-
-    collection.recipeIds = collection.recipeIds.filter(
-      id => id !== recipeId,
-    )
-
-    saveToStorage()
+    return collection
   }
 
   // Update collection
-  function updateCollection(
+  async function updateCollection(
     id: number,
     name: string,
     description: string,
   ) {
-    if (!ownsCollection(id) || !name.trim()) return
+    if (!ownsCollection(id)) {
+      throw new Error('Collection not found.')
+    }
 
-    const collection = allCollections.value.find(
+    if (!name.trim()) {
+      throw new Error('Collection name is required.')
+    }
+
+    const updated = await patchCollection(
+      id,
+      name.trim(),
+      description.trim(),
+    )
+
+    const index = allCollections.value.findIndex(
       item => item.id === id,
     )
 
-    if (!collection) return
+    if (index !== -1) {
+      allCollections.value[index] = {
+        ...allCollections.value[index],
+        ...updated,
+      }
+    }
 
-    collection.name = name.trim()
-    collection.description = description.trim()
-
-    saveToStorage()
+    return updated
   }
 
-  const collectionCount = computed(() => collections.value.length)
+  // Delete collection
+  async function deleteCollection(id: number) {
+    if (!ownsCollection(id)) {
+      throw new Error('Collection not found.')
+    }
+
+    await removeCollection(id)
+
+    allCollections.value = allCollections.value.filter(
+      collection => collection.id !== id,
+    )
+  }
+
+  // Add recipe to collection
+  async function addRecipeToCollection(
+    collectionId: number,
+    recipeId: number,
+  ) {
+    if (!ownsCollection(collectionId)) {
+      throw new Error('Collection not found.')
+    }
+
+    await postRecipeToCollection(collectionId, recipeId)
+
+    await fetchCollectionById(collectionId)
+  }
+
+  // Remove recipe from collection
+  async function removeRecipeFromCollection(
+    collectionId: number,
+    recipeId: number,
+  ) {
+    if (!ownsCollection(collectionId)) {
+      throw new Error('Collection not found.')
+    }
+
+    await deleteRecipeFromCollection(collectionId, recipeId)
+
+    await fetchCollectionById(collectionId)
+  }
+
+  const collectionCount = computed(
+    () => collections.value.length,
+  )
 
   return {
     collections,
     collectionCount,
+    allCollections,
+    loading,
+    error,
+    fetchCollections,
+    fetchCollectionById,
     createCollection,
     updateCollection,
     deleteCollection,
     addRecipeToCollection,
     removeRecipeFromCollection,
+    ownsCollection,
   }
 })

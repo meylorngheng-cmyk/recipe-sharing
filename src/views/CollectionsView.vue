@@ -1,43 +1,42 @@
+
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useCollectionStore } from '../stores/collectionStore'
-import { useRecipeStore } from '../stores/recipeStore'
 import { resolveRecipeImage } from '../data/images'
 import '../assets/styles/collections.css'
 
 const authStore = useAuthStore()
 const collectionStore = useCollectionStore()
-const recipeStore = useRecipeStore()
 const router = useRouter()
 
-// Create collection form
 const showForm = ref(false)
 const collectionName = ref('')
 const collectionDescription = ref('')
 
-// Selected collection
 const selectedCollectionId = ref<number | null>(null)
 
-// Edit collection modal
 const showEditModal = ref(false)
 const editingCollectionId = ref<number | null>(null)
 const editCollectionName = ref('')
 const editCollectionDescription = ref('')
 const editErrorMessage = ref('')
 
-// Success message
 const successMessage = ref('')
+const pageError = ref('')
 
-// Load recipes when the page opens
 onMounted(async () => {
-  if (recipeStore.recipes.length === 0) {
-    await recipeStore.fetchRecipes()
+  if (!authStore.isAuthenticated) return
+
+  try {
+    await collectionStore.fetchCollections()
+  } catch (error) {
+    console.error('Failed to load collections page:', error)
+    pageError.value = 'Unable to load your collections.'
   }
 })
 
-// Redirect guests when they try to manage collections
 function requireLogin(): boolean {
   if (!authStore.currentUser) {
     router.push('/login')
@@ -47,52 +46,76 @@ function requireLogin(): boolean {
   return true
 }
 
-// Find selected collection
 const selectedCollection = computed(() =>
   collectionStore.collections.find(
     collection => collection.id === selectedCollectionId.value,
   ),
 )
 
-// Get actual recipe objects using their IDs
+// The collection detail endpoint returns the saved recipe objects.
 const savedRecipes = computed(() => {
-  if (!selectedCollection.value) return []
-
-  return selectedCollection.value.recipeIds
-    .map(id => recipeStore.recipes.find(recipe => recipe.id === id))
-    .filter(recipe => recipe !== undefined)
+  return selectedCollection.value?.recipes?.map(item => item.recipe) ?? []
 })
 
+// Open collection and fetch its recipe details
+async function openCollection(id: number) {
+  try {
+    await collectionStore.fetchCollectionById(id)
+    selectedCollectionId.value = id
+    pageError.value = ''
+  } catch (error) {
+    console.error('Failed to open collection:', error)
+    pageError.value = 'Unable to open this collection.'
+  }
+}
+
 // Create collection
-function createCollection() {
+async function createCollection() {
   if (!requireLogin()) return
 
   const trimmedName = collectionName.value.trim()
 
   if (!trimmedName) return
 
-  collectionStore.createCollection(
-    trimmedName,
-    collectionDescription.value,
-  )
+  try {
+    await collectionStore.createCollection(
+      trimmedName,
+      collectionDescription.value,
+    )
 
-  collectionName.value = ''
-  collectionDescription.value = ''
-  showForm.value = false
-  successMessage.value = 'Collection created successfully!'
+    collectionName.value = ''
+    collectionDescription.value = ''
+    showForm.value = false
+    successMessage.value = 'Collection created successfully!'
+    pageError.value = ''
+  } catch (error) {
+    console.error('Failed to create collection:', error)
+    pageError.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to create collection.'
+  }
 }
 
-// Remove recipe from collection
-function removeRecipe(recipeId: number) {
+// Remove recipe
+async function removeRecipe(recipeId: number) {
   if (!requireLogin()) return
   if (selectedCollectionId.value === null) return
 
-  collectionStore.removeRecipeFromCollection(
-    selectedCollectionId.value,
-    recipeId,
-  )
+  try {
+    await collectionStore.removeRecipeFromCollection(
+      selectedCollectionId.value,
+      recipeId,
+    )
 
-  successMessage.value = 'Recipe removed from collection.'
+    successMessage.value = 'Recipe removed from collection.'
+  } catch (error) {
+    console.error('Failed to remove recipe:', error)
+    pageError.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to remove recipe.'
+  }
 }
 
 // Open edit modal
@@ -107,12 +130,11 @@ function openEditModal(id: number) {
 
   editingCollectionId.value = id
   editCollectionName.value = collection.name
-  editCollectionDescription.value = collection.description
+  editCollectionDescription.value = collection.description ?? ''
   editErrorMessage.value = ''
   showEditModal.value = true
 }
 
-// Close edit modal
 function closeEditModal() {
   showEditModal.value = false
   editingCollectionId.value = null
@@ -122,7 +144,7 @@ function closeEditModal() {
 }
 
 // Save edited collection
-function saveEditedCollection() {
+async function saveEditedCollection() {
   if (!requireLogin()) return
 
   const trimmedName = editCollectionName.value.trim()
@@ -134,18 +156,26 @@ function saveEditedCollection() {
 
   if (editingCollectionId.value === null) return
 
-  collectionStore.updateCollection(
-    editingCollectionId.value,
-    trimmedName,
-    editCollectionDescription.value,
-  )
+  try {
+    await collectionStore.updateCollection(
+      editingCollectionId.value,
+      trimmedName,
+      editCollectionDescription.value,
+    )
 
-  closeEditModal()
-  successMessage.value = 'Collection updated successfully!'
+    closeEditModal()
+    successMessage.value = 'Collection updated successfully!'
+  } catch (error) {
+    console.error('Failed to update collection:', error)
+    editErrorMessage.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to update collection.'
+  }
 }
 
 // Delete collection
-function deleteCollection(id: number) {
+async function deleteCollection(id: number) {
   if (!requireLogin()) return
 
   const confirmed = window.confirm(
@@ -154,15 +184,24 @@ function deleteCollection(id: number) {
 
   if (!confirmed) return
 
-  collectionStore.deleteCollection(id)
+  try {
+    await collectionStore.deleteCollection(id)
 
-  if (selectedCollectionId.value === id) {
-    selectedCollectionId.value = null
+    if (selectedCollectionId.value === id) {
+      selectedCollectionId.value = null
+    }
+
+    successMessage.value = 'Collection deleted successfully!'
+  } catch (error) {
+    console.error('Failed to delete collection:', error)
+    pageError.value =
+      error instanceof Error
+        ? error.message
+        : 'Unable to delete collection.'
   }
-
-  successMessage.value = 'Collection deleted successfully!'
 }
 </script>
+
 
 <template>
   <main class="collections-page">
@@ -237,7 +276,10 @@ function deleteCollection(id: number) {
             }"
             class="saved-recipe-link"
           >
-            <img :src="resolveRecipeImage(recipe.image)" :alt="recipe.title" />
+            <img
+                :src="resolveRecipeImage(recipe.image ?? '')"
+                :alt="recipe.title"
+              />
             <div class="saved-recipe-content">
               <span>{{ recipe.category }}</span>
               <h3>{{ recipe.title }}</h3>
@@ -356,13 +398,13 @@ function deleteCollection(id: number) {
               }}
             </p>
             <span class="saved-count">
-              {{ collection.recipeIds.length }} saved recipes
+              {{ collection._count?.recipes ?? 0 }} saved recipes
             </span>
 
             <button
               type="button"
               class="view-collection-btn"
-              @click="selectedCollectionId = collection.id"
+              @click="openCollection(collection.id)"
             >
               View Collection →
             </button>

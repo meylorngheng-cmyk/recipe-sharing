@@ -1,22 +1,25 @@
-
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import '../assets/styles/home.css'
 
+import { useAuthStore } from '../stores/authStore'
 import { useRecipeStore } from '../stores/recipeStore'
 import { useCollectionStore } from '../stores/collectionStore'
 import { useReviewStore } from '../stores/reviewStore'
+import { useCategoryStore } from '../stores/categoryStore'
 
 import RecipeCard from '../components/recipe/RecipeCard.vue'
 import { resolveRecipeImage } from '../data/images'
 
 const router = useRouter()
+const authStore = useAuthStore()
 const recipeStore = useRecipeStore()
 const collectionStore = useCollectionStore()
 const reviewStore = useReviewStore()
+const categoryStore = useCategoryStore()
 
-// Load recipes and recent searches
+// Load recipes, categories and recent searches
 const RECENT_SEARCHES_KEY = 'tasteit_recent_searches'
 
 const homeSearchInput = ref('')
@@ -24,8 +27,18 @@ const submittedSearch = ref('')
 const showSearchDropdown = ref(false)
 const recentSearches = ref<string[]>([])
 
-onMounted(() => {
+onMounted(async () => {
   recipeStore.fetchRecipes()
+  categoryStore.fetchCategories()
+
+  // Load collections for the signed-in user from the backend.
+  if (authStore.isAuthenticated) {
+    try {
+      await collectionStore.fetchCollections()
+    } catch (error) {
+      console.error('Failed to load collections:', error)
+    }
+  }
 
   try {
     const saved = localStorage.getItem(RECENT_SEARCHES_KEY)
@@ -158,7 +171,8 @@ const slides = [
     label: "CHEF'S PICKS",
     title: 'Freshness',
     subtitle: 'in every bite',
-    description: 'Discover beautiful recipes made with fresh ingredients and a little creativity.',
+    description:
+      'Discover beautiful recipes made with fresh ingredients and a little creativity.',
     image:
       'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=1400',
   },
@@ -166,7 +180,8 @@ const slides = [
     label: 'HEALTHY CHOICES',
     title: 'Eat better',
     subtitle: 'feel better',
-    description: 'Find delicious meals that bring balance and joy to your everyday cooking.',
+    description:
+      'Find delicious meals that bring balance and joy to your everyday cooking.',
     image:
       'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=1400',
   },
@@ -174,11 +189,13 @@ const slides = [
     label: 'MADE WITH LOVE',
     title: 'Good food',
     subtitle: 'shared with joy',
-    description: 'Explore recipes, share your creations, and make every meal special.',
+    description:
+      'Explore recipes, share your creations, and make every meal special.',
     image:
       'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=1400',
   },
 ]
+
 const currentSlide = ref(0)
 
 const activeSlide = computed(() => {
@@ -194,44 +211,40 @@ function previousSlide() {
     (currentSlide.value - 1 + slides.length) % slides.length
 }
 
-// Cuisine categories
-const categories = [
-  {
-    name: 'Breakfast',
-    image:
-      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=300',
-  },
-  {
-    name: 'Lunch',
-    image:
-      'https://images.unsplash.com/photo-1547592180-85f173990554?w=300',
-  },
-  {
-    name: 'Dinner',
-    image:
-      'https://images.unsplash.com/photo-1547592180-85f173990554?w=300',
-  },
-  {
-    name: 'Dessert',
-    image:
-      'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300',
-  },
-  {
-    name: 'Salad',
-    image:
-      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300',
-  },
-  {
-    name: 'Vegetarian',
-    image:
-      'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
-  },
-]
+// Category images
+const categoryImages: Record<string, string> = {
+  breakfast:
+    'https://images.unsplash.com/photo-1528207776546-365bb710ee93?w=300',
+  lunch:
+    'https://images.unsplash.com/photo-1547592180-85f173990554?w=300',
+  dinner:
+    'https://images.unsplash.com/photo-1547592180-85f173990554?w=300',
+  dessert:
+    'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=300',
+  salad:
+    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300',
+  vegetarian:
+    'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=300',
+}
 
-// Count actual recipes in each category
+// Get categories from the backend and use the administrator's uploaded image.
+// Uploaded images are served by the NestJS backend from /uploads.
+function getCategoryImage(image: string | null | undefined, categoryName: string) {
+  if (image?.trim()) {
+    if (/^https?:\/\//i.test(image)) return image
+    return `http://localhost:3001${image.startsWith('/') ? image : `/${image}`}`
+  }
+
+  return (
+    categoryImages[categoryName.toLowerCase()] ??
+    'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600'
+  )
+}
+
 const categoryItems = computed(() => {
-  return categories.map(category => ({
+  return categoryStore.categories.map(category => ({
     ...category,
+    image: getCategoryImage(category.image, category.name),
     count: recipeStore.recipes.filter(
       recipe =>
         recipe.category.toLowerCase() === category.name.toLowerCase(),
@@ -259,19 +272,33 @@ const showCollectionModal = ref(false)
 const selectedRecipeId = ref<number | null>(null)
 const selectedCollectionId = ref<number | null>(null)
 
-function handleSaveRecipe(recipeId: number) {
-  if (collectionStore.collections.length === 0) {
-    saveMessage.value = 'Please create a collection first!'
-    showSaveMessage.value = true
+async function handleSaveRecipe(recipeId: number) {
+  if (!authStore.isAuthenticated) {
+    router.push('/login')
     return
   }
 
-  selectedRecipeId.value = recipeId
-  selectedCollectionId.value = null
-  showCollectionModal.value = true
+  try {
+    // Refresh collections so the popup reflects the backend state.
+    await collectionStore.fetchCollections()
+
+    if (collectionStore.collections.length === 0) {
+      saveMessage.value = 'Please create a collection first!'
+      showSaveMessage.value = true
+      return
+    }
+
+    selectedRecipeId.value = recipeId
+    selectedCollectionId.value = null
+    showCollectionModal.value = true
+  } catch (error) {
+    console.error('Failed to load collections:', error)
+    saveMessage.value = 'Unable to load your collections. Please try again.'
+    showSaveMessage.value = true
+  }
 }
 
-function confirmSaveRecipe() {
+async function confirmSaveRecipe() {
   if (
     selectedRecipeId.value === null ||
     selectedCollectionId.value === null
@@ -285,23 +312,36 @@ function confirmSaveRecipe() {
 
   if (!collection) return
 
-  const alreadySaved = collection.recipeIds.includes(
-    selectedRecipeId.value,
-  )
+  try {
+    // Fetch the collection details, including its recipe relationships.
+    const detailedCollection =
+      await collectionStore.fetchCollectionById(collection.id)
 
-  if (alreadySaved) {
-    saveMessage.value = 'This recipe is already in this collection.'
-  } else {
-    collectionStore.addRecipeToCollection(
-      collection.id,
-      selectedRecipeId.value,
-    )
+    const alreadySaved = detailedCollection.recipes?.some(
+      item => item.recipeId === selectedRecipeId.value,
+    ) ?? false
 
-    saveMessage.value = `Recipe saved to ${collection.name}!`
+    if (alreadySaved) {
+      saveMessage.value = 'This recipe is already in this collection.'
+    } else {
+      await collectionStore.addRecipeToCollection(
+        collection.id,
+        selectedRecipeId.value,
+      )
+
+      saveMessage.value = `Recipe saved to ${collection.name}!`
+    }
+
+    showCollectionModal.value = false
+    showSaveMessage.value = true
+  } catch (error) {
+    console.error('Failed to save recipe:', error)
+    saveMessage.value = error instanceof Error
+      ? error.message
+      : 'Unable to save this recipe. Please try again.'
+    showCollectionModal.value = false
+    showSaveMessage.value = true
   }
-
-  showCollectionModal.value = false
-  showSaveMessage.value = true
 }
 
 function closeCollectionModal() {
@@ -310,6 +350,7 @@ function closeCollectionModal() {
   selectedCollectionId.value = null
 }
 </script>
+
 
 <template>
   <div class="home-page">
@@ -550,11 +591,14 @@ function closeCollectionModal() {
           @keydown.enter="selectCategory(category.name)"
           @keydown.space.prevent="selectCategory(category.name)"
         >
-          <img :src="category.image" :alt="category.name" />
+          <div class="category-card-image">
+            <img :src="category.image" :alt="`${category.name} food`" loading="lazy" />
+            <span class="category-image-shade" aria-hidden="true"></span>
+          </div>
 
-          <div>
+          <div class="category-card-info">
             <h3>{{ category.name }}</h3>
-            <p>{{ category.count }} recipes</p>
+            <p>{{ category.count }} {{ category.count === 1 ? 'recipe' : 'recipes' }}</p>
           </div>
         </article>
       </div>
@@ -676,7 +720,7 @@ function closeCollectionModal() {
             <span class="collection-option-info">
               <strong>{{ collection.name }}</strong>
               <small>
-                {{ collection.recipeIds.length }} saved recipes
+                {{ collection._count?.recipes ?? 0 }} saved recipes
               </small>
             </span>
           </label>
